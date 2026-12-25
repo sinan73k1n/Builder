@@ -13,19 +13,28 @@ public class CANVAS_PAUSE : MonoBehaviour
         _btnMainMenu.onClick.AddListener(() =>
         {
             SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
-            DOTween.KillAll();
-            Invoke(nameof(MainMenu), _delay);
+            StartCoroutine(MainMenu());
         });
         _btnContiune.onClick.AddListener(() =>
         {
             SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
-            GameManager.instantiate.SetActiveBtnPause(true);
-            Destroy(gameObject, _delay);
+            StartCoroutine(Devam());
         });
     }
 
-    void MainMenu()
+    // Pencere açıkken oyun saati durur (timeScale 0) → bekleme gerçek zamanla yapılır
+    IEnumerator Devam()
     {
+        yield return new WaitForSecondsRealtime(_delay);
+        GameManager.instantiate.SetActiveBtnPause(true);
+        GameManager.instantiate.SetDuraklat(false);
+        Destroy(gameObject);
+    }
+
+    IEnumerator MainMenu()
+    {
+        yield return new WaitForSecondsRealtime(_delay);
+        DOTween.KillAll();
         STSceneManager.GoTo(Scenes.MainMenu);
     }
 }

@@ -11,12 +11,19 @@ public class GameManager : MonoBehaviour
     [SerializeField] [Range(3, 10)] int _countBombDestroy = 8;
     [SerializeField] [Range(1f, 10f)] float _timeBombEfect = 3f;
 
+    [Header("Blok süresi (sn): başta uzun, blok arttıkça kısalır")]
+    [SerializeField] [Range(1f, 15f)] float _sureBaslangic = 6f;
+    [SerializeField] [Range(1f, 15f)] float _sureEnKisa = 2.5f;
+    [SerializeField] [Range(1, 200)] int _sureEnKisaBlok = 60;
+
     [Header("-------------")]
     [SerializeField] NameOfCubeMaterial[] _namesOfCubeMat;
     NameOfCubeMaterial _chosenNameOfCubeMat,_chosenTempNameOfCubeMat;
     Cube _cubeLast;
     List<Cube> _allCubesInScene = new List<Cube>();
     bool _showAnimOfCube = false;
+    bool _oyunBitti = false, _duraklatildi = false, _blokMenusuAcik = false;
+    float _gecenSure = 0;
 
     
 
@@ -36,6 +43,8 @@ public class GameManager : MonoBehaviour
         _rigiStructure = _structure.GetComponent<Rigidbody>();
 
         _chosenNameOfCubeMat = KYTGameFree.GetChosenMaterial();
+        // Menü seçim yapılmadan kapatılırsa kayıtlı blok aynen kalsın
+        _chosenTempNameOfCubeMat = _chosenNameOfCubeMat;
         _chosenMat = STResources.GetPlayerMaterial(_chosenNameOfCubeMat);
        
 
@@ -70,6 +79,17 @@ public class GameManager : MonoBehaviour
     private void Update()
     {
         AnimOfCubesFace();
+        BlokSuresi();
+    }
+
+    private void OnApplicationPause(bool pause)
+    {
+        // Telefon çalınca / uygulama arkaya alınınca süre oyuncunun aleyhine işlemesin
+        if (pause && !_oyunBitti && !_duraklatildi && !_blokMenusuAcik)
+        {
+            SetActiveBtnPause(false);
+            ButtonPause();
+        }
     }
 
 
@@ -99,10 +119,36 @@ public class GameManager : MonoBehaviour
     }
 
 
+    // Her bloğun süresi vardır; dolunca blok o an görünen yüze kendiliğinden yapışır.
+    // Süre oyuncunun ilk dokunuşundan sonra başlar: ilk blok serbest.
+    void BlokSuresi()
+    {
+        if (_oyunBitti || _allCubesInScene.Count < 2)
+        {
+            _canvasUI.SetSure(0);
+            return;
+        }
+        if (!_cubeLast.IsFaceWorked()) return;
+        _gecenSure += Time.deltaTime;
+        float sure = GetBlokSuresi();
+        _canvasUI.SetSure(1f - _gecenSure / sure);
+        if (_gecenSure >= sure) BlokKoy();
+    }
+    float GetBlokSuresi() => Mathf.Lerp(_sureBaslangic, _sureEnKisa, (float)_allCubesInScene.Count / _sureEnKisaBlok);
+
+
     //BUTTON HANDLES
     public void ButtonTap()
     {
-        if (!_cubeLast.IsFaceWorked()) return;
+        if (Time.timeScale == 0) return;
+        BlokKoy();
+    }
+
+    void BlokKoy()
+    {
+        if (_oyunBitti || !_cubeLast.IsFaceWorked()) return;
+        _gecenSure = 0;
+        _canvasUI.SetSure(1);
         SoundBox.instance.PlayOneShot(NamesOfSound.craft);
         _rigiStructure.useGravity = false;
         _showAnimOfCube = false;
@@ -145,8 +191,14 @@ public class GameManager : MonoBehaviour
 
     public void ButtonPause()
     {
+        SetDuraklat(true);
         Instantiate(_canvasPause);
     }
+
+    // Duraklat penceresi ve blok menüsü ayrı ayrı sayılır: biri kapanınca diğeri açıksa oyun durmaya devam eder
+    public void SetDuraklat(bool v) { _duraklatildi = v; ZamaniAyarla(); }
+    public void SetBlokMenusuAcik(bool v) { _blokMenusuAcik = v; ZamaniAyarla(); }
+    void ZamaniAyarla() { Time.timeScale = _duraklatildi || _blokMenusuAcik ? 0 : 1; }
 
     public void ButtonContiune()
     {
@@ -171,7 +223,7 @@ public class GameManager : MonoBehaviour
 
     private void UpdateCameraDistance(int v)
     {
-        if (v == _counterCamera)
+        if (v >= _counterCamera)
         {
             SoundBox.instance.PlayOneShot(NamesOfSound.cameradistance);
             _counterCamera += 8;
@@ -202,6 +254,10 @@ public class GameManager : MonoBehaviour
 
     public void Finish()
     {
+        // Yıkılırken alandan çıkan her küp buraya gelir; oyun bir kez biter
+        if (_oyunBitti) return;
+        _oyunBitti = true;
+        PlayerPrefs.Save();
         SoundBox.instance.PlayOneShot(NamesOfSound.fail3);
         SetActiveBtnPause(false);
         _showAnimOfCube = false;

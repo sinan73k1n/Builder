@@ -30,7 +30,7 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
     {
         SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
         DOTween.KillAll();
-        yield return new WaitForSeconds(_delay);
+        yield return new WaitForSecondsRealtime(_delay);
         STSceneManager.GoTo(scene);
     }
 

@@ -40,9 +40,13 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
     {
         _btnGeri.gameObject.SetActive(true);
         _isChanged = false;
+        GameManager.instantiate.SetBlokMenusuAcik(true);
 
-        _trfIcon.DOLocalMoveX(2000, _durationMenu).SetEase(Ease.InOutSine);
-        _trfMenu.DOLocalMove(Vector3.zero, _durationMenu).SetEase(Ease.InOutSine).OnComplete(() =>
+        // Menü açıkken oyun saati durur → hareketler SetUpdate(true) ile gerçek zamanda oynar
+        _tween1.Kill();
+        _tween2.Kill();
+        _tween1 = _trfIcon.DOLocalMoveX(2000, _durationMenu).SetEase(Ease.InOutSine).SetUpdate(true);
+        _tween2 = _trfMenu.DOLocalMove(Vector3.zero, _durationMenu).SetEase(Ease.InOutSine).SetUpdate(true).OnComplete(() =>
         {
             _isOpened = true;
         });
@@ -52,11 +56,14 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
     public void EventMenuOut()
     {
         if (_isChanged) return;
-       _tween1= _trfIcon.DOLocalMoveX(_localXIcon, _durationMenu).SetEase(Ease.InOutSine);
-       _tween2= _trfMenu.DOLocalMoveX(2000f, _durationMenu).SetEase(Ease.InOutSine).OnComplete(() =>
+        _tween1.Kill();
+        _tween2.Kill();
+       _tween1= _trfIcon.DOLocalMoveX(_localXIcon, _durationMenu).SetEase(Ease.InOutSine).SetUpdate(true);
+       _tween2= _trfMenu.DOLocalMoveX(2000f, _durationMenu).SetEase(Ease.InOutSine).SetUpdate(true).OnComplete(() =>
         {
             GameManager.instantiate.SetChosenMaterial();
             _btnGeri.gameObject.SetActive(false);
+            GameManager.instantiate.SetBlokMenusuAcik(false);
 
         });
     }

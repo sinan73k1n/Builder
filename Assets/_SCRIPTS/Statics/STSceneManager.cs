@@ -6,6 +6,7 @@ public class STSceneManager : MonoBehaviour
 {
     public static void GoTo(Scenes scene)
     {
+        Time.timeScale = 1;
         switch (scene)
         {
             case Scenes.MainMenu:

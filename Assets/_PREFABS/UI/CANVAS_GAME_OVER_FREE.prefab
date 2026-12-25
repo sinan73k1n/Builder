@@ -587,11 +587,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8903909646567981754, guid: 45fd2295267d04542b543188de28e65b, type: 3}
       propertyPath: m_Text
-      value: CONTIUNE
+      value: CONTINUE
       objectReference: {fileID: 0}
     - target: {fileID: 8903909646818894343, guid: 45fd2295267d04542b543188de28e65b, type: 3}
       propertyPath: m_Text
-      value: CONTIUNE
+      value: CONTINUE
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 45fd2295267d04542b543188de28e65b, type: 3}
