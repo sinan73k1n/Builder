@@ -3,23 +3,37 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 public class CANVAS_MAIN_MENU : MonoBehaviour
 {
     [SerializeField] float _delay = 0.3f;
-    [SerializeField] Button _btnFreeBuild, _btnArcade, _btnCustomize, _btnSettigns, _btnExit;
+    [SerializeField] Button _btnFreeBuild, _btnSettigns, _btnExit;
+    [SerializeField] GameObject _canvasAyarlar;
+    [SerializeField] TMP_Text _txtEnIyi;
 
     private void Awake()
     {
         ButtonHandles();
+        if (_txtEnIyi)
+        {
+            int yukseklik = KYTGameFree.GetBestHeight();
+            _txtEnIyi.gameObject.SetActive(yukseklik > 0);
+            _txtEnIyi.text = "BEST HEIGHT: " + yukseklik + "\nMOST BLOCKS: " + KYTGameFree.GetBestBlocks();
+        }
     }
+
+    private void OnEnable() { GERI_TUSU.Ekle(this, () => StartCoroutine(GoToScene(Scenes.Quit))); }
+    private void OnDisable() { GERI_TUSU.Cikar(this); }
 
     private void ButtonHandles()
     {
         _btnFreeBuild.onClick.AddListener(() => { StartCoroutine(GoToScene(Scenes.GameFree)); });
-        _btnArcade.onClick.AddListener(() => { StartCoroutine(GoToScene(Scenes.GameFree)); });
-        _btnCustomize.onClick.AddListener(() => { StartCoroutine(GoToScene(Scenes.GameFree)); });
-        _btnSettigns.onClick.AddListener(() => { StartCoroutine(GoToScene(Scenes.GameFree)); });
+        _btnSettigns.onClick.AddListener(() =>
+        {
+            SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
+            Instantiate(_canvasAyarlar);
+        });
         _btnExit.onClick.AddListener(() => { StartCoroutine(GoToScene(Scenes.Quit)); });
     }
 

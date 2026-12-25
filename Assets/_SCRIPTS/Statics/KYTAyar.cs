@@ -1,0 +1,20 @@
+using UnityEngine;
+
+// Ayar kayıtları. Anahtar metinleri yayına çıktıktan sonra DEĞİŞMEZ (oyuncunun ayarı sıfırlanır).
+public static class KYTAyar
+{
+    const string SES = "setting sound";
+    const string TITRESIM = "setting vibration";
+    const string OGRETICI = "tutorial done";
+
+    public static bool Ses { get => Oku(SES, true); set => Yaz(SES, value); }
+    public static bool Titresim { get => Oku(TITRESIM, true); set => Yaz(TITRESIM, value); }
+    public static bool OgreticiBitti { get => Oku(OGRETICI, false); set => Yaz(OGRETICI, value); }
+
+    static bool Oku(string anahtar, bool varsayilan) => PlayerPrefs.GetInt(anahtar, varsayilan ? 1 : 0) == 1;
+    static void Yaz(string anahtar, bool v)
+    {
+        PlayerPrefs.SetInt(anahtar, v ? 1 : 0);
+        PlayerPrefs.Save();
+    }
+}

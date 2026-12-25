@@ -2,9 +2,10 @@
 
 A stacking game for Android, built in Unity. Published on Google Play.
 
-Blocks swing past overhead; you drop them one at a time and try to build the tallest structure you can.
-Physics decides the rest — a block landing off-centre shifts the tower, and a tower that leans far enough
-comes down.
+A glowing ghost block jumps around the faces of the last block; tap, and the next block sticks where the
+ghost is. Each block has a time limit, so waiting for the perfect spot is not an option. Physics decides the
+rest: every off-centre block moves the tower's centre of mass, a dot on the ground shows where it is, and
+when it leaves the base the tower comes down.
 
 > **Play Store:** the published build lives on my
 > [developer page](https://play.google.com/store/apps/dev?id=5968286876093646143).
@@ -18,13 +19,15 @@ sprites, fonts and imported packages.
 
 | File | Lines | What it does |
 |---|---:|---|
-| `Game/GameManager.cs` | 213 | The whole round: spawning the next block, dropping it, tracking the stack, scoring, and the bomb that clears blocks when the tower gets stuck |
+| `Game/GameManager.cs` | 342 | The whole round: placing blocks, the block timer, scoring, pausing and the collapse |
+| `Game/DENGE.cs` | 123 | The balance marker: centre of mass against the convex hull of the blocks touching the ground |
+| `UI/GOKYUZU.cs` | 171 | The living sky: what drifts past at which height |
 | `Game/Cube.cs` | 131 | A single block — placement, material, and the faces that report contact |
-| `UI/CANVAS_UI.cs` | 77 | In-game HUD |
-| `Statics/KYTGameFree.cs` | 57 | Persistent state: best score, unlocked block materials |
+| `UI/CANVAS_UI.cs` | 131 | In-game HUD |
+| `Statics/KYTGameFree.cs` | 70 | Persistent state: best scores, chosen block material |
 | `Game/FaceSensor.cs` + `SensorCollapse.cs` | 44 | Collapse detection — the cubes carry sensors on their faces rather than the manager polling every block each frame |
-| `SoundPack/SoundBox.cs` | 41 | Audio playback by enum name instead of string lookups |
-| `_PREFABS/Game/CameraLooks.cs` | 36 | Camera follows the top of the tower as it grows |
+| `SoundPack/SoundBox.cs` | 53 | Audio playback by enum name instead of string lookups |
+| `_PREFABS/Game/CameraLooks.cs` | 76 | Orbiting camera that backs away so the tower always fits under the HUD |
 
 ### How collapse is detected
 

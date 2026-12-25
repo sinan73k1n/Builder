@@ -43,6 +43,8 @@ public class GameManager : MonoBehaviour
     EFEKTLER _efektler;
     CANVAS_BACKGROUND _arkaPlan;
     CameraLooks _kamera;
+    DENGE _denge;
+    OGRETICI _ogretici;
 
     Material _chosenMat;
     private void Awake()
@@ -54,6 +56,8 @@ public class GameManager : MonoBehaviour
         _efektler = FindObjectOfType<EFEKTLER>();
         _arkaPlan = FindObjectOfType<CANVAS_BACKGROUND>();
         _kamera = FindObjectOfType<CameraLooks>();
+        _denge = FindObjectOfType<DENGE>();
+        _ogretici = FindObjectOfType<OGRETICI>();
         _eskiEnYuksek = KYTGameFree.GetBestHeight();
         _eskiEnCokBlok = KYTGameFree.GetBestBlocks();
         _allCubesInScene.Add(_cubeLast);
@@ -86,7 +90,7 @@ public class GameManager : MonoBehaviour
         _cubeLast.RandomShowFace();
 
         _kamera.StartRotate();
-        CANVAS_CHANGE_CUBE.instantiate.SetChosenView(STResources.GetPlayerMaterialSprite(_chosenNameOfCubeMat), KYTGameFree.GetMaterialName(_chosenNameOfCubeMat), false, 0,200);
+        CANVAS_CHANGE_CUBE.instantiate.SetChosenView(STResources.GetPlayerMaterialSprite(_chosenNameOfCubeMat), KYTGameFree.GetGorunenAd(_chosenNameOfCubeMat));
         yield return new WaitForSeconds(0);
 
     }
@@ -243,6 +247,8 @@ public class GameManager : MonoBehaviour
         _canvasUI.SetScore(_allCubesInScene.Count, _heightMax);
         UpdateCameraDistance();
         if (_arkaPlan) _arkaPlan.SetYukseklik(_heightMax);
+        if (_denge) _denge.KuleDegisti(_structure.transform, _allCubesInScene);
+        if (_ogretici) _ogretici.SetBlok(_allCubesInScene.Count);
     }
 
     private void UpdateCameraDistance()
@@ -262,7 +268,7 @@ public class GameManager : MonoBehaviour
     {
         CANVAS_CHANGE_CUBE.instantiate.SetChanged(true);
         _chosenTempNameOfCubeMat = nameOfCubeMaterial;
-        CANVAS_CHANGE_CUBE.instantiate.SetChosenView(STResources.GetPlayerMaterialSprite(nameOfCubeMaterial), KYTGameFree.GetMaterialName(nameOfCubeMaterial), false, 0,200);
+        CANVAS_CHANGE_CUBE.instantiate.SetChosenView(STResources.GetPlayerMaterialSprite(nameOfCubeMaterial), KYTGameFree.GetGorunenAd(nameOfCubeMaterial));
 
     }
     public void SetChosenMaterial()
@@ -281,6 +287,8 @@ public class GameManager : MonoBehaviour
         if (_oyunBitti) return;
         _oyunBitti = true;
         PlayerPrefs.Save();
+        if (_denge) _denge.Gizle();
+        if (_ogretici) _ogretici.Gizle();
         SoundBox.instance.PlayOneShot(NamesOfSound.fail3);
         SetActiveBtnPause(false);
         _showAnimOfCube = false;

@@ -11,7 +11,6 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
     [SerializeField] Transform _trfMenu,_trfIcon;
     [SerializeField] Image _imgChosen;
     [SerializeField] TMP_Text _txtChosen;
-    [SerializeField] Text _txtPrice,_txtCoin;
     [SerializeField] Button _btnGeri;
 
     NameOfCubeMaterial _current,_chosen;
@@ -41,6 +40,7 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
         _btnGeri.gameObject.SetActive(true);
         _isChanged = false;
         GameManager.instantiate.SetBlokMenusuAcik(true);
+        GERI_TUSU.Ekle(this, () => { SetChanged(false); EventMenuOut(); });
 
         // Menü açıkken oyun saati durur → hareketler SetUpdate(true) ile gerçek zamanda oynar
         _tween1.Kill();
@@ -64,9 +64,12 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
             GameManager.instantiate.SetChosenMaterial();
             _btnGeri.gameObject.SetActive(false);
             GameManager.instantiate.SetBlokMenusuAcik(false);
+            GERI_TUSU.Cikar(this);
 
         });
     }
+
+    private void OnDisable() { GERI_TUSU.Cikar(this); }
 
     public void SetChanged(bool v) { _isChanged = v;
         _tween1.Kill();
@@ -80,19 +83,9 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
             item.SetBackgroundColor(v);
         }
     }
-    public void SetChosenView(Sprite sprite,string txtHeader,bool buying,int price,int coin)
+    public void SetChosenView(Sprite sprite, string txtHeader)
     {
         _imgChosen.sprite = sprite;
         _txtChosen.text = txtHeader;
-        _txtCoin.text = "" + coin;
-        _txtPrice.text = buying ? ("" + price) : "------";
-        if (buying)
-        {
-            //
-        }
-        else
-        {
-            //
-        }
     }
 }

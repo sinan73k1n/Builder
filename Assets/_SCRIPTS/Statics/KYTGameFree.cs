@@ -23,6 +23,19 @@ public class KYTGameFree : MonoBehaviour
         }
     }
 
+    // Oyuncunun gördüğü ad. GetMaterialName değişmez: resim dosyaları o adla yükleniyor.
+    public static string GetGorunenAd(NameOfCubeMaterial name)
+    {
+        switch (name)
+        {
+            case NameOfCubeMaterial.Kutuk: return "LOG";
+            case NameOfCubeMaterial.Agac1:
+            case NameOfCubeMaterial.Agac2: return "WOOD";
+            case NameOfCubeMaterial.Ytong: return "CONCRETE";
+            default: return "BRICK";
+        }
+    }
+
     public static NameOfCubeMaterial GetChosenMaterial()
     {
         string temp = PlayerPrefs.GetString(GAME_FREE_CHOSEN_MATERIAL);

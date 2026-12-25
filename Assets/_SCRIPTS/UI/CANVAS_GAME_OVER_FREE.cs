@@ -29,6 +29,10 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
         });
 
     }
+
+    private void OnEnable() { GERI_TUSU.Ekle(this, () => _btnMainMenu.onClick.Invoke()); }
+    private void OnDisable() { GERI_TUSU.Cikar(this); }
+
     public void SetSkor(int yukseklik, int blok, int enYuksek, int enCokBlok, bool rekorYukseklik, bool rekorBlok)
     {
         bool rekor = rekorYukseklik || rekorBlok;

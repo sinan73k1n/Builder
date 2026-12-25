@@ -8,26 +8,26 @@ public class SoundBox : MonoBehaviour
     AudioSource audioSource, _kaynakPerdeli;
     private void Awake()
     {
-        if (FindObjectsOfType<SoundBox>().Length > 1 && instance != this)
+        // Her sahnede bir kopya var; ilk gelen kalır, sonrakiler kendini siler
+        if (instance && instance != this)
         {
-            Destroy(this);
-        }
-        else
-        {
-            DontDestroyOnLoad(this);
+            Destroy(gameObject);
+            return;
         }
         instance = this;
+        DontDestroyOnLoad(gameObject);
         audioSource = GetComponent<AudioSource>();
     }
 
     public void PlayOneShot(NamesOfSound name)
     {
-     
+        if (!KYTAyar.Ses) return;
         audioSource.PlayOneShot(GetAudioClip(name));
     }
     // Perde bütün kaynağı etkiler → diğer sesler bozulmasın diye ayrı kaynakta çalar
     public void PlayPerdeli(NamesOfSound name, float perde)
     {
+        if (!KYTAyar.Ses) return;
         if (!_kaynakPerdeli)
         {
             _kaynakPerdeli = audioSource.gameObject.AddComponent<AudioSource>();

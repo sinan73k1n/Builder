@@ -25,6 +25,10 @@ public class CANVAS_UI :MonoBehaviour
 
     }
 
+    // Geri tuşu oyunda duraklatır; düğme gizliyken (oyun bitti, pencere açık) bir şey yapmaz
+    private void OnEnable() { GERI_TUSU.Ekle(this, () => { if (_btnPause.gameObject.activeSelf) _btnPause.onClick.Invoke(); }); }
+    private void OnDisable() { GERI_TUSU.Cikar(this); }
+
     private void SetTexts()
     {
         _tempBestBlocks = KYTGameFree.GetBestBlocks();

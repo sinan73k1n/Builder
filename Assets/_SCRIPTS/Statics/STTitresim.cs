@@ -12,6 +12,7 @@ public static class STTitresim
 
     static void Titret(int tur)
     {
+        if (!KYTAyar.Titresim) return;
 #if UNITY_ANDROID && !UNITY_EDITOR
         try
         {

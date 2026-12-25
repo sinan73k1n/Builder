@@ -6,7 +6,8 @@ using DG.Tweening;
 public class CANVAS_PAUSE : MonoBehaviour
 {
     [SerializeField] float _delay = 0.1f;
-    [SerializeField] Button _btnContiune, _btnMainMenu;
+    [SerializeField] Button _btnContiune, _btnMainMenu, _btnAyarlar;
+    [SerializeField] GameObject _canvasAyarlar;
 
     private void Awake()
     {
@@ -20,7 +21,15 @@ public class CANVAS_PAUSE : MonoBehaviour
             SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
             StartCoroutine(Devam());
         });
+        _btnAyarlar.onClick.AddListener(() =>
+        {
+            SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
+            Instantiate(_canvasAyarlar);
+        });
     }
+
+    private void OnEnable() { GERI_TUSU.Ekle(this, () => _btnContiune.onClick.Invoke()); }
+    private void OnDisable() { GERI_TUSU.Cikar(this); }
 
     // Pencere açıkken oyun saati durur (timeScale 0) → bekleme gerçek zamanla yapılır
     IEnumerator Devam()
