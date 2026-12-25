@@ -1,5 +1,220 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3427617857624489814
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8950528106622497905}
+  - component: {fileID: 4473204977889445921}
+  m_Layer: 5
+  m_Name: GOKYUZU
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8950528106622497905
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3427617857624489814}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 9110202643442176035}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 100}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &4473204977889445921
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3427617857624489814}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cedbceed18f04d02a508f622adb51df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _turler:
+  - ad: yildiz
+    kareler:
+    - {fileID: 21300000, guid: 64ea311346993402fa4983a9630394a4, type: 3}
+    enAz: 18
+    enCok: 9999
+    boy: 11
+    saydamlik: 0.9
+    hiz: 0
+    aralik: 0
+    adet: 26
+    egim: 0
+    salinim: 0
+    parildar: 1
+    sayac: 0
+    acik: 0
+  - ad: ay
+    kareler:
+    - {fileID: 21300000, guid: dee80327b55be448c90289acff773d45, type: 3}
+    enAz: 15
+    enCok: 38
+    boy: 95
+    saydamlik: 1
+    hiz: 0
+    aralik: 0
+    adet: 1
+    egim: 0
+    salinim: 0
+    parildar: 0
+    sayac: 0
+    acik: 0
+  - ad: gezegen
+    kareler:
+    - {fileID: 21300000, guid: 72a63472f1a034b8d9ff21c687cc1236, type: 3}
+    enAz: 38
+    enCok: 9999
+    boy: 130
+    saydamlik: 1
+    hiz: 0
+    aralik: 0
+    adet: 1
+    egim: 0
+    salinim: 0
+    parildar: 0
+    sayac: 0
+    acik: 0
+  - ad: bulut buyuk
+    kareler:
+    - {fileID: 21300000, guid: b6486bf1cf927413d97497fd442f80e4, type: 3}
+    enAz: 0
+    enCok: 24
+    boy: 62
+    saydamlik: 0.8
+    hiz: 14
+    aralik: 20
+    adet: 1
+    egim: 0
+    salinim: 0
+    parildar: 0
+    sayac: 0
+    acik: 0
+  - ad: bulut kucuk
+    kareler:
+    - {fileID: 21300000, guid: abd6102aec4da44a1801830a4e674ad0, type: 3}
+    enAz: 0
+    enCok: 24
+    boy: 36
+    saydamlik: 0.6
+    hiz: 8
+    aralik: 24
+    adet: 1
+    egim: 0
+    salinim: 0
+    parildar: 0
+    sayac: 0
+    acik: 0
+  - ad: kus
+    kareler:
+    - {fileID: 21300000, guid: af56c78ad0aed4bbd8abe0de08223ee3, type: 3}
+    - {fileID: 21300000, guid: 208847b99d67b4fc7b53e945e084e4c3, type: 3}
+    enAz: 3
+    enCok: 18
+    boy: 17
+    saydamlik: 0.85
+    hiz: 46
+    aralik: 9
+    adet: 3
+    egim: 0
+    salinim: 5
+    parildar: 0
+    sayac: 0
+    acik: 0
+  - ad: balon
+    kareler:
+    - {fileID: 21300000, guid: fb315897553604bc297749ac5dc02814, type: 3}
+    enAz: 6
+    enCok: 20
+    boy: 105
+    saydamlik: 1
+    hiz: 11
+    aralik: 26
+    adet: 1
+    egim: 0.12
+    salinim: 6
+    parildar: 0
+    sayac: 0
+    acik: 0
+  - ad: ucak
+    kareler:
+    - {fileID: 21300000, guid: e758fc62a49464da0b259f97dd6465a1, type: 3}
+    enAz: 10
+    enCok: 28
+    boy: 46
+    saydamlik: 1
+    hiz: 60
+    aralik: 18
+    adet: 1
+    egim: 0.08
+    salinim: 0
+    parildar: 0
+    sayac: 0
+    acik: 0
+  - ad: uydu
+    kareler:
+    - {fileID: 21300000, guid: ed5ef64b575f5446ba91a09e50920b86, type: 3}
+    enAz: 22
+    enCok: 9999
+    boy: 40
+    saydamlik: 1
+    hiz: 20
+    aralik: 20
+    adet: 1
+    egim: 0
+    salinim: 0
+    parildar: 0
+    sayac: 0
+    acik: 0
+  - ad: kayan yildiz
+    kareler:
+    - {fileID: 21300000, guid: 79dc76e0350be4e86a975b91cb2e117b, type: 3}
+    enAz: 26
+    enCok: 9999
+    boy: 16
+    saydamlik: 1
+    hiz: 380
+    aralik: 7
+    adet: 1
+    egim: -0.4
+    salinim: 0
+    parildar: 0
+    sayac: 0
+    acik: 0
+  - ad: ufo
+    kareler:
+    - {fileID: 21300000, guid: 2849b69eebc9b4bb18ae8f7d8e3fcd76, type: 3}
+    enAz: 31
+    enCok: 9999
+    boy: 42
+    saydamlik: 1
+    hiz: 75
+    aralik: 24
+    adet: 1
+    egim: 0
+    salinim: 16
+    parildar: 0
+    sayac: 0
+    acik: 0
 --- !u!1 &9110202642738424704
 GameObject:
   m_ObjectHideFlags: 0
@@ -24,13 +239,14 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9110202642738424704}
+  serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 9110202643872542965}
   m_Father: {fileID: 0}
-  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &9110202642738424711
 MonoBehaviour:
@@ -75,10 +291,11 @@ RectTransform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 1000}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 9110202644143501819}
+  - {fileID: 8950528106622497905}
   m_Father: {fileID: 9110202643872542965}
-  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
@@ -102,7 +319,9 @@ Canvas:
   m_OverrideSorting: 0
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
+  m_VertexColorAlwaysGammaSpace: 0
   m_AdditionalShaderChannelsFlag: -1
+  m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
@@ -159,8 +378,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   img: {fileID: 9110202644143501573}
-  _color1: {r: 0.5568628, g: 0.14509805, b: 0.11372549, a: 1}
-  _color2: {r: 0.92941177, g: 0.4627451, b: 0.078431375, a: 1}
+  _gokyuzu: {fileID: 4473204977889445921}
+  _paletler:
+  - alt: {r: 0.10980392, g: 0.24705882, b: 0.47843137, a: 1}
+    ust: {r: 0.36078432, g: 0.78431374, b: 0.8784314, a: 1}
+  - alt: {r: 0.20392157, g: 0.19607843, b: 0.50980395, a: 1}
+    ust: {r: 0.5882353, g: 0.59607846, b: 0.9254902, a: 1}
+  - alt: {r: 0.30588236, g: 0.16470589, b: 0.47843137, a: 1}
+    ust: {r: 0.95686275, g: 0.5254902, b: 0.5882353, a: 1}
+  - alt: {r: 0.10980392, g: 0.08627451, b: 0.30588236, a: 1}
+    ust: {r: 0.5411765, g: 0.32941177, b: 0.74509805, a: 1}
+  - alt: {r: 0.023529412, g: 0.03529412, b: 0.10980392, a: 1}
+    ust: {r: 0.14117648, g: 0.25882354, b: 0.49411765, a: 1}
+  - alt: {r: 0.03137255, g: 0.15686275, b: 0.20392157, a: 1}
+    ust: {r: 0.20392157, g: 0.74509805, b: 0.5882353, a: 1}
+  - alt: {r: 0.11764706, g: 0.03137255, b: 0.20392157, a: 1}
+    ust: {r: 0.5882353, g: 0.20392157, b: 0.5019608, a: 1}
+  _paletBasinaYukseklik: 7
+  _donguBasi: 4
 --- !u!1 &9110202643872542960
 GameObject:
   m_ObjectHideFlags: 0
@@ -187,13 +422,14 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9110202643872542960}
+  serializedVersion: 2
   m_LocalRotation: {x: 0.19509031, y: 0, z: 0, w: 0.98078537}
   m_LocalPosition: {x: 0, y: 11, z: -14}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 9110202643442176035}
   m_Father: {fileID: 9110202642738424710}
-  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 22.5, y: 0, z: 0}
 --- !u!20 &9110202643872542966
 Camera:
@@ -209,9 +445,17 @@ Camera:
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
+  m_Iso: 200
+  m_ShutterSpeed: 0.005
+  m_Aperture: 16
+  m_FocusDistance: 10
+  m_FocalLength: 50
+  m_BladeCount: 5
+  m_Curvature: {x: 2, y: 11}
+  m_BarrelClipping: 0.25
+  m_Anamorphism: 0
   m_SensorSize: {x: 36, y: 24}
   m_LensShift: {x: 0, y: 0}
-  m_FocalLength: 50
   m_NormalizedViewPortRect:
     serializedVersion: 2
     x: 0
@@ -276,9 +520,20 @@ MonoBehaviour:
   m_Dithering: 0
   m_ClearDepth: 1
   m_AllowXRRendering: 1
+  m_AllowHDROutput: 1
+  m_UseScreenCoordOverride: 0
+  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
   m_RequiresDepthTexture: 0
   m_RequiresColorTexture: 0
   m_Version: 2
+  m_TaaSettings:
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
 --- !u!1 &9110202644143501574
 GameObject:
   m_ObjectHideFlags: 0
@@ -307,9 +562,9 @@ RectTransform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 9110202643442176035}
-  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}

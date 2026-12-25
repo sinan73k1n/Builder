@@ -12,6 +12,7 @@ public class CANVAS_BACKGROUND : MonoBehaviour
     }
 
     public UnityEngine.UI.RawImage img;
+    [SerializeField] GOKYUZU _gokyuzu;
 
     [Header("Kule yükseldikçe sırayla geçilen gökyüzü renkleri (ilki menüde de görünür)")]
     [SerializeField] Palet[] _paletler =
@@ -23,8 +24,11 @@ public class CANVAS_BACKGROUND : MonoBehaviour
         new Palet(new Color32(28, 22, 78, 255), new Color32(138, 84, 190, 255)),   // akşam
         new Palet(new Color32(6, 9, 28, 255), new Color32(36, 66, 126, 255)),      // gece
         new Palet(new Color32(8, 40, 52, 255), new Color32(52, 190, 150, 255)),    // kutup ışığı
+        new Palet(new Color32(30, 8, 52, 255), new Color32(150, 52, 128, 255)),    // bulutsu
     };
-    [SerializeField] [Range(2, 50)] int _paletBasinaYukseklik = 10;
+    [SerializeField] [Range(2, 50)] int _paletBasinaYukseklik = 7;
+    [Tooltip("Liste bitince bu sıradan tekrar döner: uzaya çıkan kule gündüze geri düşmesin")]
+    [SerializeField] int _donguBasi = 4;
 
     private Texture2D backgroundTexture;
     readonly Color[] _pikseller = new Color[2];
@@ -49,12 +53,23 @@ public class CANVAS_BACKGROUND : MonoBehaviour
 
     void OnDestroy() { Destroy(backgroundTexture); }
 
-    public void SetYukseklik(int yukseklik) { _hedef = Mathf.Max(0, yukseklik) / (float)_paletBasinaYukseklik; }
+    public void SetYukseklik(int yukseklik)
+    {
+        _hedef = Mathf.Max(0, yukseklik) / (float)_paletBasinaYukseklik;
+        if (_gokyuzu) _gokyuzu.SetYukseklik(yukseklik);
+    }
+
+    Palet GetPalet(int i)
+    {
+        if (i < _paletler.Length) return _paletler[i];
+        int donguBasi = Mathf.Clamp(_donguBasi, 0, _paletler.Length - 1);
+        return _paletler[donguBasi + (i - donguBasi) % (_paletler.Length - donguBasi)];
+    }
 
     void Boya(float konum)
     {
         int i = Mathf.FloorToInt(konum);
-        Palet a = _paletler[i % _paletler.Length], b = _paletler[(i + 1) % _paletler.Length];
+        Palet a = GetPalet(i), b = GetPalet(i + 1);
         SetColor(Color.Lerp(a.alt, b.alt, konum - i), Color.Lerp(a.ust, b.ust, konum - i));
     }
 
