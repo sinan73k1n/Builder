@@ -3,29 +3,28 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Alttaki denge haritası: zemine yukarıdan bakış, kamerayla birlikte döner.
-// Beyaz çerçeve kulenin bastığı alan, nokta ağırlık merkezi, sarı kare parlayan küpün yeri.
+// Beyaz çerçeve kulenin bastığı alan, nokta ağırlık merkezi. Bilerek sade: süre kısıtlı, göz tek yere baksın.
 // Nokta çerçevenin dışına çıkarsa kule devrilir. Yeşil güvenli, kırmızı tehlike.
 // Mikro sistem: sahneden silinirse oyun aynen çalışır, yalnız harita görünmez.
 [RequireComponent(typeof(CanvasRenderer))]
 public class DENGE : MaskableGraphic
 {
-    [Tooltip("Oyun bitince gizlenecek çerçeve")]
+    [Tooltip("Oyun bitince gizlenecek nesne")]
     [SerializeField] GameObject _kutu;
     [SerializeField] Color _guvenli = new Color(0.3f, 0.9f, 0.35f), _dikkat = new Color(1f, 0.8f, 0.15f), _tehlike = new Color(0.95f, 0.15f, 0.15f);
-    [SerializeField] Color _zemin = new Color(0.25f, 0.6f, 0.34f), _toprak = new Color(0.4f, 0.25f, 0.18f), _taban = new Color(0.72f, 0.52f, 0.36f), _hayalet = new Color(1f, 0.86f, 0.35f, 0.85f);
+    [SerializeField] Color _zemin = new Color(0.25f, 0.6f, 0.34f), _kenarlik = new Color(0.24f, 0.14f, 0.09f);
     [Tooltip("Kenara bu kadar (küp) uzaktayken tam yeşil")]
     [SerializeField] [Range(0.1f, 1f)] float _guvenliPay = 0.4f;
     [Tooltip("Bakış eğikliği: 1 = tam tepeden")]
     [SerializeField] [Range(0.3f, 1f)] float _egim = 0.62f;
 
-    // GENISLIK: haritanın ortadan kenara gösterdiği küp sayısı · daha uzaktaki sarı kare kenarda bekler
-    const float PLATFORM = 1.5f, GENISLIK = 2.3f, HAYALET_EN_UZAK = 2f;
+    // GENISLIK: haritanın ortadan kenara gösterdiği küp sayısı
+    const float PLATFORM = 1.5f, KENARLIK = 0.13f, GENISLIK = 2.35f;
     static readonly Color KOYU = new Color(0.09f, 0.1f, 0.18f);
 
     Transform _kule, _kamera;
-    Cube _sonKup;
     Vector3 _merkez, _gorunen;
-    readonly List<Vector2> _alan = new List<Vector2>(), _tabanKupleri = new List<Vector2>();
+    readonly List<Vector2> _alan = new List<Vector2>();
     bool _ilk = true;
     float _birim;
     Vector2 _sag, _ileri, _orta;
@@ -39,8 +38,6 @@ public class DENGE : MaskableGraphic
     public void KuleDegisti(Transform kule, List<Cube> cubes)
     {
         _kule = kule;
-        _sonKup = cubes[cubes.Count - 1];
-        _tabanKupleri.Clear();
         // Bütün küpler aynı ağırlıkta → ağırlık merkezi konumlarının ortalaması
         Vector3 toplam = Vector3.zero;
         var koseler = new List<Vector2>();
@@ -49,7 +46,6 @@ public class DENGE : MaskableGraphic
             Vector3 p = kule.InverseTransformPoint(cube.transform.position);
             toplam += p;
             if (Mathf.Abs(p.y) > 0.3f || Mathf.Abs(p.x) > PLATFORM || Mathf.Abs(p.z) > PLATFORM) continue;
-            _tabanKupleri.Add(new Vector2(p.x, p.z));
             for (int i = -1; i <= 1; i += 2)
                 for (int j = -1; j <= 1; j += 2)
                     koseler.Add(new Vector2(p.x + i * 0.5f, p.z + j * 0.5f));
@@ -73,15 +69,6 @@ public class DENGE : MaskableGraphic
         SetVerticesDirty();
     }
 
-    bool HayaletYeri(out Vector2 yer)
-    {
-        yer = Vector2.zero;
-        if (!_sonKup || !_sonKup.IsFaceWorked()) return false;
-        Vector3 p = _sonKup.transform.TransformPoint(_sonKup.GetSpawnFromSelectedFace());
-        yer = Vector2.ClampMagnitude(new Vector2(p.x, p.z), HAYALET_EN_UZAK);
-        return true;
-    }
-
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();
@@ -92,22 +79,9 @@ public class DENGE : MaskableGraphic
         _sag = new Vector2(_kamera.right.x, _kamera.right.z).normalized;
         _ileri = new Vector2(-_sag.y, _sag.x);
 
-        // Zemin: önce toprak kalınlığı, üstüne çim
-        Vector2 kalinlik = Vector2.down * _birim * 0.3f;
-        Vector2[] z = Kare(Vector2.zero, PLATFORM);
-        for (int i = 0; i < 4; i++) Dortgen(vh, z[i], z[(i + 1) % 4], z[(i + 1) % 4] + kalinlik, z[i] + kalinlik, _toprak);
+        Vector2[] k = Kare(PLATFORM + KENARLIK), z = Kare(PLATFORM);
+        Dortgen(vh, k[0], k[1], k[2], k[3], _kenarlik);
         Dortgen(vh, z[0], z[1], z[2], z[3], _zemin);
-
-        foreach (var k in _tabanKupleri)
-        {
-            Vector2[] t = Kare(Dunya(k), 0.5f);
-            Dortgen(vh, t[0], t[1], t[2], t[3], _taban);
-        }
-        if (HayaletYeri(out Vector2 h))
-        {
-            Vector2[] s = Kare(h, 0.42f);
-            Dortgen(vh, s[0], s[1], s[2], s[3], _hayalet);
-        }
 
         float kalin = Mathf.Max(3f, _birim * 0.09f);
         for (int tur = 0; tur < 2; tur++)
@@ -132,10 +106,10 @@ public class DENGE : MaskableGraphic
 
     Vector2 Harita(Vector2 p) => _orta + new Vector2(Vector2.Dot(p, _sag), Vector2.Dot(p, _ileri) * _egim) * _birim;
 
-    Vector2[] Kare(Vector2 o, float yarim) => new[]
+    Vector2[] Kare(float yarim) => new[]
     {
-        Harita(o + new Vector2(-yarim, -yarim)), Harita(o + new Vector2(-yarim, yarim)),
-        Harita(o + new Vector2(yarim, yarim)), Harita(o + new Vector2(yarim, -yarim))
+        Harita(new Vector2(-yarim, -yarim)), Harita(new Vector2(-yarim, yarim)),
+        Harita(new Vector2(yarim, yarim)), Harita(new Vector2(yarim, -yarim))
     };
 
     static void Dortgen(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color renk)
