@@ -5,6 +5,7 @@ using UnityEngine.UI;
 // Alttaki denge haritası: zemine yukarıdan bakış, kamerayla birlikte döner.
 // Beyaz çerçeve kulenin bastığı alan, nokta ağırlık merkezi. Bilerek sade: süre kısıtlı, göz tek yere baksın.
 // Nokta çerçevenin dışına çıkarsa kule devrilir. Yeşil güvenli, kırmızı tehlike.
+// Görünümünü oyuncu ayarlardan seçer: kapalı / yalnız çizgiler / zeminle birlikte.
 // Mikro sistem: sahneden silinirse oyun aynen çalışır, yalnız harita görünmez.
 [RequireComponent(typeof(CanvasRenderer))]
 public class DENGE : MaskableGraphic
@@ -72,16 +73,20 @@ public class DENGE : MaskableGraphic
     protected override void OnPopulateMesh(VertexHelper vh)
     {
         vh.Clear();
-        if (!_kule || !_kamera) return;
+        HaritaGorunumu gorunum = KYTAyar.Harita;
+        if (!_kule || !_kamera || gorunum == HaritaGorunumu.Kapali) return;
         Rect r = GetPixelAdjustedRect();
         _birim = Mathf.Min(r.width / 2, r.height / 2 / _egim) / GENISLIK;
         _orta = r.center;
         _sag = new Vector2(_kamera.right.x, _kamera.right.z).normalized;
         _ileri = new Vector2(-_sag.y, _sag.x);
 
-        Vector2[] k = Kare(PLATFORM + KENARLIK), z = Kare(PLATFORM);
-        Dortgen(vh, k[0], k[1], k[2], k[3], _kenarlik);
-        Dortgen(vh, z[0], z[1], z[2], z[3], _zemin);
+        if (gorunum == HaritaGorunumu.Zemin)
+        {
+            Vector2[] k = Kare(PLATFORM + KENARLIK), z = Kare(PLATFORM);
+            Dortgen(vh, k[0], k[1], k[2], k[3], _kenarlik);
+            Dortgen(vh, z[0], z[1], z[2], z[3], _zemin);
+        }
 
         float kalin = Mathf.Max(3f, _birim * 0.09f);
         for (int tur = 0; tur < 2; tur++)

@@ -5,8 +5,8 @@ using TMPro;
 // Ayarlar penceresi: ana menüden ve duraklat penceresinden açılır, kendini kapatır.
 public class CANVAS_AYARLAR : MonoBehaviour
 {
-    [SerializeField] Button _btnSes, _btnTitresim, _btnGeri;
-    [SerializeField] TMP_Text _txtSes, _txtTitresim;
+    [SerializeField] Button _btnSes, _btnTitresim, _btnHarita, _btnGeri;
+    [SerializeField] TMP_Text _txtSes, _txtTitresim, _txtHarita;
     [SerializeField] Color _renkAcik = new Color(0.42f, 0.83f, 0.4f), _renkKapali = new Color(0.55f, 0.58f, 0.68f);
 
     private void Awake()
@@ -21,6 +21,11 @@ public class CANVAS_AYARLAR : MonoBehaviour
             KYTAyar.Titresim = !KYTAyar.Titresim;
             Tikla();
             STTitresim.Yerlesme();
+        });
+        _btnHarita.onClick.AddListener(() =>
+        {
+            KYTAyar.Harita = (HaritaGorunumu)(((int)KYTAyar.Harita + 1) % 3);
+            Tikla();
         });
         _btnGeri.onClick.AddListener(Kapat);
         Yaz();
@@ -45,6 +50,9 @@ public class CANVAS_AYARLAR : MonoBehaviour
     {
         Etiket(_btnSes, _txtSes, KYTAyar.Ses);
         Etiket(_btnTitresim, _txtTitresim, KYTAyar.Titresim);
+        HaritaGorunumu harita = KYTAyar.Harita;
+        Etiket(_btnHarita, _txtHarita, harita != HaritaGorunumu.Kapali);
+        if (harita != HaritaGorunumu.Kapali) _txtHarita.text = harita == HaritaGorunumu.Cizgi ? "LINES" : "FULL";
     }
 
     void Etiket(Button btn, TMP_Text txt, bool acik)
