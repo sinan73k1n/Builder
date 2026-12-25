@@ -8,7 +8,7 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
 
     [SerializeField] GameObject _pencere;
     [SerializeField] Button _btnAc, _btnKapat, _btnDisari;
-    [SerializeField] Image _imgIkon;
+    [SerializeField] KUP_SIMGE _ikon;
     [SerializeField] BtnMenuChanger[] _kartlar;
 
     private void Awake()
@@ -47,7 +47,7 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
 
     public void SetSecili(NameOfCubeMaterial ad)
     {
-        _imgIkon.sprite = STResources.GetPlayerMaterialSprite(ad);
+        _ikon.SetDesen(STResources.GetPlayerMaterialSprite(ad).texture);
         foreach (var kart in _kartlar) kart.SetSecili(kart._currentMaterialName == ad);
     }
 }

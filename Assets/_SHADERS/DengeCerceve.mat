@@ -29,5 +29,5 @@ Material:
     - _Daire: 0
     - _ZTest: 8
     m_Colors:
-    - _Color: {r: 1, g: 1, b: 1, a: 0.55}
+    - _Color: {r: 1, g: 1, b: 1, a: 0.05}
   m_BuildTextureStacks: []
