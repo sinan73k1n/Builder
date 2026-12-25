@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Üç yüzü görünen küp simgesi: desen her yüze işlenir, kenarlar koyu çizgiyle ayrılır.
+[RequireComponent(typeof(CanvasRenderer))]
 public class KUP_SIMGE : MaskableGraphic
 {
     [SerializeField] Texture _desen;

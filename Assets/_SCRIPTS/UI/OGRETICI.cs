@@ -25,7 +25,7 @@ public class OGRETICI : MonoBehaviour
         _adim = adim;
         _txt.text = adim == 0 ? "TAP TO PLACE\nTHE GLOWING BLOCK"
             : adim == 1 ? "BE QUICK! WHEN TIME RUNS OUT\nIT PLACES ITSELF"
-            : "KEEP THE DOT GREEN\nOR THE TOWER FALLS";
+            : "KEEP THE DOT IN THE BOX\nOR THE TOWER FALLS";
         _txt.transform.DOKill(true);
         _txt.transform.DOPunchScale(Vector3.one * 0.15f, 0.4f, 4, 0.5f).SetLink(gameObject);
     }
