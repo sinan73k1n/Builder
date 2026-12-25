@@ -1,48 +1,29 @@
-using System.Collections;
-using System.Collections.Generic;
+using System;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
+// Blok penceresindeki tek kart: resim, ad, seçiliyse yeşil çerçeve.
 public class BtnMenuChanger : MonoBehaviour
 {
     public NameOfCubeMaterial _currentMaterialName;
-    [SerializeField] Image _imgMaterial,_imgBG;
-    [SerializeField] Color _colorChosen,_colurNotChosen;
+    [SerializeField] Button _btn;
+    [SerializeField] Image _imgMaterial, _imgCerceve;
+    [SerializeField] TMP_Text _txtAd, _txtDurum;
+    [SerializeField] Color _renkSecili = new Color(0.44f, 0.85f, 0.4f), _renkNormal = new Color(0.6f, 0.66f, 0.85f);
 
-    private void Awake()
+    public void Kur(Action<NameOfCubeMaterial> secildi)
     {
-        SetImageMaterial(_currentMaterialName);
-
-    }
-   
-    public void SetButton(NameOfCubeMaterial name,bool isChosen)
-    {
-        SetBackgroundColor(isChosen);
-        SetImageMaterial(name);
+        _imgMaterial.sprite = STResources.GetPlayerMaterialSprite(_currentMaterialName);
+        _txtAd.text = KYTGameFree.GetGorunenAd(_currentMaterialName);
+        _btn.onClick.AddListener(() => secildi(_currentMaterialName));
     }
 
-    public void SetBackgroundColor(bool isChosen)
+    public void SetSecili(bool v)
     {
-        _imgBG.color = isChosen ? _colorChosen : _colurNotChosen;
+        _imgCerceve.enabled = v;
+        _imgCerceve.color = _renkSecili;
+        _txtDurum.text = v ? "IN USE" : "TAP TO USE";
+        _txtDurum.color = v ? _renkSecili : _renkNormal;
     }
-    public void SetImageMaterial(NameOfCubeMaterial name)
-    {
-        _imgMaterial.sprite = STResources.GetPlayerMaterialSprite(name);
-
-    }
-
-    public void EvetnMainIn()
-    {
-        CANVAS_CHANGE_CUBE.instantiate.SetChanged(true);
-        GameManager.instantiate.SetTempChosenMaterial(_currentMaterialName);
-        CANVAS_CHANGE_CUBE.instantiate.SetAllBtnMenuChangerAsChosen(false);
-        SetBackgroundColor(true);
-    }
-    public void EvetnMainOut()
-    {
-        FindObjectOfType<CANVAS_CHANGE_CUBE>().SetChanged(false);
-        FindObjectOfType<CANVAS_CHANGE_CUBE>().EventMenuOut();
-    }
-  
-
 }

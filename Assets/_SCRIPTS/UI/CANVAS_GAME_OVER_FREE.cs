@@ -7,16 +7,12 @@ using TMPro;
 public class CANVAS_GAME_OVER_FREE : MonoBehaviour
 {
     [SerializeField] float _delay = 0.2f;
-    [SerializeField] Button _btnContiune, _btnRestart, _btnMainMenu;
+    [SerializeField] Button _btnRestart, _btnMainMenu;
     [SerializeField] TMP_Text _txtBaslik, _txtYukseklik, _txtBlok, _txtEnYuksek, _txtEnCokBlok;
     [SerializeField] CanvasGroup _grup;
 
     private void Awake()
     {
-        _btnContiune.onClick.AddListener(() =>
-        {
-            StartCoroutine(CorContiuine());
-        });
         _btnRestart.onClick.AddListener(() =>
         {
             StartCoroutine(GoToScene(Scenes.Restart));
@@ -67,14 +63,5 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
         DOTween.KillAll();
         yield return new WaitForSecondsRealtime(_delay);
         STSceneManager.GoTo(scene);
-    }
-
-    IEnumerator CorContiuine ()
-    {
-        SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
-        GameManager.instantiate.ButtonContiune();
-        yield return new WaitForSeconds(0.1f);
-        Destroy(gameObject);
-       
     }
 }

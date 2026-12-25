@@ -1,10 +1,13 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 // Ayarlar penceresi: ana menüden ve duraklat penceresinden açılır, kendini kapatır.
 public class CANVAS_AYARLAR : MonoBehaviour
 {
     [SerializeField] Button _btnSes, _btnTitresim, _btnGeri;
+    [SerializeField] TMP_Text _txtSes, _txtTitresim;
+    [SerializeField] Color _renkAcik = new Color(0.42f, 0.83f, 0.4f), _renkKapali = new Color(0.55f, 0.58f, 0.68f);
 
     private void Awake()
     {
@@ -40,12 +43,13 @@ public class CANVAS_AYARLAR : MonoBehaviour
 
     void Yaz()
     {
-        Etiket(_btnSes, "SOUND: " + (KYTAyar.Ses ? "ON" : "OFF"));
-        Etiket(_btnTitresim, "VIBRATION: " + (KYTAyar.Titresim ? "ON" : "OFF"));
+        Etiket(_btnSes, _txtSes, KYTAyar.Ses);
+        Etiket(_btnTitresim, _txtTitresim, KYTAyar.Titresim);
     }
 
-    static void Etiket(Button btn, string yazi)
+    void Etiket(Button btn, TMP_Text txt, bool acik)
     {
-        foreach (var t in btn.GetComponentsInChildren<Text>(true)) t.text = yazi;
+        txt.text = acik ? "ON" : "OFF";
+        btn.image.color = acik ? _renkAcik : _renkKapali;
     }
 }

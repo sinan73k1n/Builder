@@ -25,7 +25,7 @@ public class GameManager : MonoBehaviour
 
     [Header("-------------")]
     [SerializeField] NameOfCubeMaterial[] _namesOfCubeMat;
-    NameOfCubeMaterial _chosenNameOfCubeMat,_chosenTempNameOfCubeMat;
+    NameOfCubeMaterial _chosenNameOfCubeMat;
     Cube _cubeLast;
     List<Cube> _allCubesInScene = new List<Cube>();
     bool _showAnimOfCube = false;
@@ -64,8 +64,6 @@ public class GameManager : MonoBehaviour
         _rigiStructure = _structure.GetComponent<Rigidbody>();
 
         _chosenNameOfCubeMat = KYTGameFree.GetChosenMaterial();
-        // Menü seçim yapılmadan kapatılırsa kayıtlı blok aynen kalsın
-        _chosenTempNameOfCubeMat = _chosenNameOfCubeMat;
         _chosenMat = STResources.GetPlayerMaterial(_chosenNameOfCubeMat);
        
 
@@ -90,7 +88,7 @@ public class GameManager : MonoBehaviour
         _cubeLast.RandomShowFace();
 
         _kamera.StartRotate();
-        CANVAS_CHANGE_CUBE.instantiate.SetChosenView(STResources.GetPlayerMaterialSprite(_chosenNameOfCubeMat), KYTGameFree.GetGorunenAd(_chosenNameOfCubeMat));
+        CANVAS_CHANGE_CUBE.instantiate.SetSecili(_chosenNameOfCubeMat);
         yield return new WaitForSeconds(0);
 
     }
@@ -227,13 +225,6 @@ public class GameManager : MonoBehaviour
     public void SetBlokMenusuAcik(bool v) { _blokMenusuAcik = v; ZamaniAyarla(); }
     void ZamaniAyarla() { Time.timeScale = _duraklatildi || _blokMenusuAcik ? 0 : 1; }
 
-    public void ButtonContiune()
-    {
-
-        SetActiveBtnPause(true);
-       ///// yapılacaklar
-    }
-
     // PARAMETERS
     public void SetActiveBtnPause(bool v)
     {
@@ -264,21 +255,15 @@ public class GameManager : MonoBehaviour
         return temp < 0.4f ? 0.4f : temp;
     }
     public NameOfCubeMaterial GetChozenNameOfCubeMaterial() => _chosenNameOfCubeMat;
-    public void SetTempChosenMaterial(NameOfCubeMaterial nameOfCubeMaterial)
+    public void SetChosenMaterial(NameOfCubeMaterial ad)
     {
-        CANVAS_CHANGE_CUBE.instantiate.SetChanged(true);
-        _chosenTempNameOfCubeMat = nameOfCubeMaterial;
-        CANVAS_CHANGE_CUBE.instantiate.SetChosenView(STResources.GetPlayerMaterialSprite(nameOfCubeMaterial), KYTGameFree.GetGorunenAd(nameOfCubeMaterial));
+        KYTGameFree.SetChosenMaterial(ad);
+        PlayerPrefs.Save();
+        _chosenNameOfCubeMat = ad;
+        _chosenMat = STResources.GetPlayerMaterial(ad);
+        CANVAS_CHANGE_CUBE.instantiate.SetSecili(ad);
+    }
 
-    }
-    public void SetChosenMaterial()
-    {
-        // eğer para varsa / yoksa
-        KYTGameFree.SetChosenMaterial(_chosenTempNameOfCubeMat);
-        _chosenNameOfCubeMat = _chosenTempNameOfCubeMat;
-        _chosenMat = STResources.GetPlayerMaterial(_chosenNameOfCubeMat);
-    }
-    
     // STATES OF GAME
 
     public void Finish()
