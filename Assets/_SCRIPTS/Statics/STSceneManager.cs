@@ -1,12 +1,15 @@
 ﻿using UnityEngine;
 using System.Collections;
 using UnityEngine.SceneManagement;
+using DG.Tweening;
 
 public class STSceneManager : MonoBehaviour
 {
     public static void GoTo(Scenes scene)
     {
         Time.timeScale = 1;
+        // Eski sahnenin nesnesine bağlı kalan tek bir hareket bile yeni sahnede bütün DOTween'i durduruyor
+        DOTween.KillAll();
         switch (scene)
         {
             case Scenes.MainMenu:

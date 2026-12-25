@@ -8,7 +8,7 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
 {
     [SerializeField] float _delay = 0.2f;
     [SerializeField] Button _btnContiune, _btnRestart, _btnMainMenu;
-    [SerializeField] TMP_Text _txtBaslik, _txtYukseklik, _txtBlok;
+    [SerializeField] TMP_Text _txtBaslik, _txtYukseklik, _txtBlok, _txtEnYuksek, _txtEnCokBlok;
     [SerializeField] CanvasGroup _grup;
 
     private void Awake()
@@ -29,7 +29,7 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
         });
 
     }
-    public void SetSkor(int yukseklik, int blok, bool rekorYukseklik, bool rekorBlok)
+    public void SetSkor(int yukseklik, int blok, int enYuksek, int enCokBlok, bool rekorYukseklik, bool rekorBlok)
     {
         bool rekor = rekorYukseklik || rekorBlok;
         if (rekor) SoundBox.instance.PlayOneShot(NamesOfSound.KazandiTada);
@@ -38,6 +38,8 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
             _txtBaslik.text = rekor ? "NEW BEST!" : "GAME OVER";
             _txtBaslik.transform.DOPunchScale(Vector3.one * 0.25f, 0.6f, 5, 0.5f).SetUpdate(true).SetLink(gameObject);
         }
+        if (_txtEnYuksek) _txtEnYuksek.text = "BEST: " + enYuksek;
+        if (_txtEnCokBlok) _txtEnCokBlok.text = "BEST: " + enCokBlok;
         SayarakYaz(_txtYukseklik, yukseklik, rekorYukseklik);
         SayarakYaz(_txtBlok, blok, rekorBlok);
         if (_grup)

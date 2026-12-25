@@ -36,11 +36,13 @@ public class GameManager : MonoBehaviour
 
     Rigidbody _rigiStructure;
     float _counterAnimChange = 0;
-    int _heightMax = 0, _counterCamera = 11;
+    int _heightMax = 0;
+    float _enGenis = 0;
     int _eskiEnYuksek, _eskiEnCokBlok;
     CANVAS_UI _canvasUI;
     EFEKTLER _efektler;
     CANVAS_BACKGROUND _arkaPlan;
+    CameraLooks _kamera;
 
     Material _chosenMat;
     private void Awake()
@@ -51,6 +53,7 @@ public class GameManager : MonoBehaviour
         _canvasUI = FindObjectOfType<CANVAS_UI>();
         _efektler = FindObjectOfType<EFEKTLER>();
         _arkaPlan = FindObjectOfType<CANVAS_BACKGROUND>();
+        _kamera = FindObjectOfType<CameraLooks>();
         _eskiEnYuksek = KYTGameFree.GetBestHeight();
         _eskiEnCokBlok = KYTGameFree.GetBestBlocks();
         _allCubesInScene.Add(_cubeLast);
@@ -82,7 +85,7 @@ public class GameManager : MonoBehaviour
         _showAnimOfCube = true;
         _cubeLast.RandomShowFace();
 
-        FindObjectOfType<CameraLooks>().StartRotate();
+        _kamera.StartRotate();
         CANVAS_CHANGE_CUBE.instantiate.SetChosenView(STResources.GetPlayerMaterialSprite(_chosenNameOfCubeMat), KYTGameFree.GetMaterialName(_chosenNameOfCubeMat), false, 0,200);
         yield return new WaitForSeconds(0);
 
@@ -238,18 +241,17 @@ public class GameManager : MonoBehaviour
         int height = Convert.ToInt32(Math.Round(_cubeLast.gameObject.transform.position.y));
         _heightMax = height > _heightMax ? height : _heightMax;
         _canvasUI.SetScore(_allCubesInScene.Count, _heightMax);
-        UpdateCameraDistance(_heightMax);
+        UpdateCameraDistance();
         if (_arkaPlan) _arkaPlan.SetYukseklik(_heightMax);
     }
 
-    private void UpdateCameraDistance(int v)
+    private void UpdateCameraDistance()
     {
-        if (v >= _counterCamera)
-        {
+        Vector3 p = _cubeLast.transform.position;
+        _enGenis = Mathf.Max(_enGenis, new Vector2(p.x, p.z).magnitude);
+        // +1,5: tepedeki küpün üstüne gelecek sıradaki küp de görünsün · +2: yandaki küp ve kendi yarısı
+        if (_kamera.KadrajaAl(_heightMax + 1.5f, _enGenis + 2f, _canvasUI.GetAltSinir()))
             SoundBox.instance.PlayOneShot(NamesOfSound.cameradistance);
-            _counterCamera += 8;
-            FindObjectOfType<CameraLooks>().SetLookRange(8);
-        }
     }
     float GetSpeedAnimChange() {
         float temp= _speedAnimChange * ((50 - ((_heightMax > 0) ? (float)_heightMax : 1)) / 50);
@@ -295,9 +297,13 @@ public class GameManager : MonoBehaviour
         ZamaniAyarla();
         yield return new WaitForSecondsRealtime(_sureDagilma);
 
+        // Skorlar pencerede yazıyor; üsttekiler kısa ekranda (tablet) başlığın altına giriyordu
+        _canvasUI.Gizle();
+        SetBlokMenusuAcik(false);
+        CANVAS_CHANGE_CUBE.instantiate.gameObject.SetActive(false);
         GameObject pencere = Instantiate(_canvasGameOverFree);
         pencere.GetComponent<CANVAS_GAME_OVER_FREE>().SetSkor(
-            _heightMax, _allCubesInScene.Count, _heightMax > _eskiEnYuksek, _allCubesInScene.Count > _eskiEnCokBlok);
+            _heightMax, _allCubesInScene.Count, KYTGameFree.GetBestHeight(), KYTGameFree.GetBestBlocks(), _heightMax > _eskiEnYuksek, _allCubesInScene.Count > _eskiEnCokBlok);
     }
 
     // Tek katı cisim olan kuleyi ayrı ayrı küplere böler; her küp kulenin o noktadaki hızını korur

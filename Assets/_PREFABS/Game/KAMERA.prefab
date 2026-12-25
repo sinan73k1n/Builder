@@ -52,7 +52,7 @@ MonoBehaviour:
   - ad: yildiz
     kareler:
     - {fileID: 21300000, guid: 64ea311346993402fa4983a9630394a4, type: 3}
-    enAz: 18
+    enAz: 20
     enCok: 9999
     boy: 11
     saydamlik: 0.9
@@ -67,7 +67,7 @@ MonoBehaviour:
   - ad: ay
     kareler:
     - {fileID: 21300000, guid: dee80327b55be448c90289acff773d45, type: 3}
-    enAz: 15
+    enAz: 14
     enCok: 38
     boy: 95
     saydamlik: 1
@@ -98,7 +98,7 @@ MonoBehaviour:
     kareler:
     - {fileID: 21300000, guid: b6486bf1cf927413d97497fd442f80e4, type: 3}
     enAz: 0
-    enCok: 24
+    enCok: 18
     boy: 62
     saydamlik: 0.8
     hiz: 14
@@ -113,7 +113,7 @@ MonoBehaviour:
     kareler:
     - {fileID: 21300000, guid: abd6102aec4da44a1801830a4e674ad0, type: 3}
     enAz: 0
-    enCok: 24
+    enCok: 18
     boy: 36
     saydamlik: 0.6
     hiz: 8
@@ -129,7 +129,7 @@ MonoBehaviour:
     - {fileID: 21300000, guid: af56c78ad0aed4bbd8abe0de08223ee3, type: 3}
     - {fileID: 21300000, guid: 208847b99d67b4fc7b53e945e084e4c3, type: 3}
     enAz: 3
-    enCok: 18
+    enCok: 14
     boy: 17
     saydamlik: 0.85
     hiz: 46
@@ -144,7 +144,7 @@ MonoBehaviour:
     kareler:
     - {fileID: 21300000, guid: fb315897553604bc297749ac5dc02814, type: 3}
     enAz: 6
-    enCok: 20
+    enCok: 16
     boy: 105
     saydamlik: 1
     hiz: 11
@@ -159,11 +159,11 @@ MonoBehaviour:
     kareler:
     - {fileID: 21300000, guid: e758fc62a49464da0b259f97dd6465a1, type: 3}
     enAz: 10
-    enCok: 28
+    enCok: 18
     boy: 46
     saydamlik: 1
     hiz: 60
-    aralik: 18
+    aralik: 14
     adet: 1
     egim: 0.08
     salinim: 0
@@ -173,12 +173,12 @@ MonoBehaviour:
   - ad: uydu
     kareler:
     - {fileID: 21300000, guid: ed5ef64b575f5446ba91a09e50920b86, type: 3}
-    enAz: 22
+    enAz: 23
     enCok: 9999
     boy: 40
     saydamlik: 1
     hiz: 20
-    aralik: 20
+    aralik: 32
     adet: 1
     egim: 0
     salinim: 0
@@ -261,6 +261,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _speed: 10
+  _pay: 4
 --- !u!1 &9110202643442176040
 GameObject:
   m_ObjectHideFlags: 0

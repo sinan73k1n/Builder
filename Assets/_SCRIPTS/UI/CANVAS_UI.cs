@@ -55,6 +55,16 @@ public class CANVAS_UI :MonoBehaviour
         _btnPause.gameObject.SetActive(deger);
     }
 
+    // Üst yazıların bittiği yer (0-1, ekranın altı 0): kule bunun altında tutulur
+    public float GetAltSinir()
+    {
+        Vector3[] koseler = new Vector3[4];
+        _txtHeight.rectTransform.GetWorldCorners(koseler);
+        return koseler[0].y / Screen.height;
+    }
+
+    public void Gizle() { gameObject.SetActive(false); }
+
     // oran: 1 = süre yeni başladı, 0 = doldu (çubuk görünmez)
     public void SetSure(float oran)
     {
