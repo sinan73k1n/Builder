@@ -3,10 +3,13 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using DG.Tweening;
+using TMPro;
 public class CANVAS_GAME_OVER_FREE : MonoBehaviour
 {
     [SerializeField] float _delay = 0.2f;
     [SerializeField] Button _btnContiune, _btnRestart, _btnMainMenu;
+    [SerializeField] TMP_Text _txtBaslik, _txtYukseklik, _txtBlok;
+    [SerializeField] CanvasGroup _grup;
 
     private void Awake()
     {
@@ -26,6 +29,32 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
         });
 
     }
+    public void SetSkor(int yukseklik, int blok, bool rekorYukseklik, bool rekorBlok)
+    {
+        bool rekor = rekorYukseklik || rekorBlok;
+        if (rekor) SoundBox.instance.PlayOneShot(NamesOfSound.KazandiTada);
+        if (_txtBaslik)
+        {
+            _txtBaslik.text = rekor ? "NEW BEST!" : "GAME OVER";
+            _txtBaslik.transform.DOPunchScale(Vector3.one * 0.25f, 0.6f, 5, 0.5f).SetUpdate(true).SetLink(gameObject);
+        }
+        SayarakYaz(_txtYukseklik, yukseklik, rekorYukseklik);
+        SayarakYaz(_txtBlok, blok, rekorBlok);
+        if (_grup)
+        {
+            _grup.alpha = 0;
+            _grup.DOFade(1, 0.25f).SetUpdate(true).SetLink(gameObject);
+        }
+    }
+
+    void SayarakYaz(TMP_Text txt, int hedef, bool rekor)
+    {
+        if (!txt) return;
+        if (rekor) txt.color = Color.white;
+        txt.text = "0";
+        DOVirtual.Float(0, hedef, 0.7f, v => txt.text = "" + Mathf.RoundToInt(v)).SetEase(Ease.OutQuad).SetUpdate(true).SetLink(gameObject);
+    }
+
     IEnumerator GoToScene(Scenes scene)
     {
         SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);

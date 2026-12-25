@@ -5,7 +5,7 @@ using UnityEngine;
 public class SoundBox : MonoBehaviour
 {
     public static SoundBox instance;
-    AudioSource audioSource;
+    AudioSource audioSource, _kaynakPerdeli;
     private void Awake()
     {
         if (FindObjectsOfType<SoundBox>().Length > 1 && instance != this)
@@ -24,6 +24,18 @@ public class SoundBox : MonoBehaviour
     {
      
         audioSource.PlayOneShot(GetAudioClip(name));
+    }
+    // Perde bütün kaynağı etkiler → diğer sesler bozulmasın diye ayrı kaynakta çalar
+    public void PlayPerdeli(NamesOfSound name, float perde)
+    {
+        if (!_kaynakPerdeli)
+        {
+            _kaynakPerdeli = audioSource.gameObject.AddComponent<AudioSource>();
+            _kaynakPerdeli.playOnAwake = false;
+        }
+        _kaynakPerdeli.volume = audioSource.volume;
+        _kaynakPerdeli.pitch = perde;
+        _kaynakPerdeli.PlayOneShot(GetAudioClip(name));
     }
     public void PlayIfDontPlay(NamesOfSound name)
     {

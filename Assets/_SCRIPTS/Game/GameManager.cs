@@ -16,6 +16,13 @@ public class GameManager : MonoBehaviour
     [SerializeField] [Range(1f, 15f)] float _sureEnKisa = 2.5f;
     [SerializeField] [Range(1, 200)] int _sureEnKisaBlok = 60;
 
+    [Header("Yıkılış (gerçek saniye): önce ağır çekim, sonra dağılma, sonra pencere")]
+    [SerializeField] [Range(0.1f, 1f)] float _agirCekim = 0.45f;
+    [SerializeField] [Range(0f, 3f)] float _sureAgirCekim = 0.8f, _sureDagilma = 0.9f;
+
+    // Yükseldikçe sırayla çalan notalar (pentatonik dizi, ses perdesi çarpanı)
+    static readonly float[] NOTALAR = { 1f, 1.122f, 1.26f, 1.498f, 1.682f, 2f };
+
     [Header("-------------")]
     [SerializeField] NameOfCubeMaterial[] _namesOfCubeMat;
     NameOfCubeMaterial _chosenNameOfCubeMat,_chosenTempNameOfCubeMat;
@@ -30,7 +37,10 @@ public class GameManager : MonoBehaviour
     Rigidbody _rigiStructure;
     float _counterAnimChange = 0;
     int _heightMax = 0, _counterCamera = 11;
+    int _eskiEnYuksek, _eskiEnCokBlok;
     CANVAS_UI _canvasUI;
+    EFEKTLER _efektler;
+    CANVAS_BACKGROUND _arkaPlan;
 
     Material _chosenMat;
     private void Awake()
@@ -39,6 +49,10 @@ public class GameManager : MonoBehaviour
         Application.targetFrameRate = 60;
         _cubeLast = FindObjectOfType<Cube>();
         _canvasUI = FindObjectOfType<CANVAS_UI>();
+        _efektler = FindObjectOfType<EFEKTLER>();
+        _arkaPlan = FindObjectOfType<CANVAS_BACKGROUND>();
+        _eskiEnYuksek = KYTGameFree.GetBestHeight();
+        _eskiEnCokBlok = KYTGameFree.GetBestBlocks();
         _allCubesInScene.Add(_cubeLast);
         _rigiStructure = _structure.GetComponent<Rigidbody>();
 
@@ -149,7 +163,6 @@ public class GameManager : MonoBehaviour
         if (_oyunBitti || !_cubeLast.IsFaceWorked()) return;
         _gecenSure = 0;
         _canvasUI.SetSure(1);
-        SoundBox.instance.PlayOneShot(NamesOfSound.craft);
         _rigiStructure.useGravity = false;
         _showAnimOfCube = false;
         _cubeLast.HideAllFaceObj();
@@ -166,7 +179,14 @@ public class GameManager : MonoBehaviour
         _counterAnimChange = GetSpeedAnimChange() - 0.4f;
         _showAnimOfCube = true;
 
+        int oncekiYukseklik = _heightMax;
         UpdateScore();
+
+        // Kule yükseldiyse nota bir basamak çıkar, yana konan blok kalın sesle oturur
+        float nota = _heightMax > oncekiYukseklik ? NOTALAR[_heightMax % NOTALAR.Length] : 0.8f;
+        SoundBox.instance.PlayPerdeli(NamesOfSound.craft, nota);
+        STTitresim.Yerlesme();
+        if (_efektler) _efektler.BlokKondu(_cubeLast, _chosenNameOfCubeMat);
 
     }
 
@@ -219,6 +239,7 @@ public class GameManager : MonoBehaviour
         _heightMax = height > _heightMax ? height : _heightMax;
         _canvasUI.SetScore(_allCubesInScene.Count, _heightMax);
         UpdateCameraDistance(_heightMax);
+        if (_arkaPlan) _arkaPlan.SetYukseklik(_heightMax);
     }
 
     private void UpdateCameraDistance(int v)
@@ -262,7 +283,45 @@ public class GameManager : MonoBehaviour
         SetActiveBtnPause(false);
         _showAnimOfCube = false;
         _cubeLast.HideAllFaceObj();
-        Instantiate(_canvasGameOverFree);
+        StartCoroutine(Yikilis());
+    }
+
+    // Bekleme gerçek zamanla: ağır çekim ya da blok menüsü süreyi uzatmasın
+    IEnumerator Yikilis()
+    {
+        Time.timeScale = _agirCekim;
+        yield return new WaitForSecondsRealtime(_sureAgirCekim);
+        KuleyiDagit();
+        ZamaniAyarla();
+        yield return new WaitForSecondsRealtime(_sureDagilma);
+
+        GameObject pencere = Instantiate(_canvasGameOverFree);
+        pencere.GetComponent<CANVAS_GAME_OVER_FREE>().SetSkor(
+            _heightMax, _allCubesInScene.Count, _heightMax > _eskiEnYuksek, _allCubesInScene.Count > _eskiEnCokBlok);
+    }
+
+    // Tek katı cisim olan kuleyi ayrı ayrı küplere böler; her küp kulenin o noktadaki hızını korur
+    void KuleyiDagit()
+    {
+        SoundBox.instance.PlayOneShot(NamesOfSound.patlama);
+        STTitresim.Yikilis();
+        if (_efektler) _efektler.KuleDagildi(_allCubesInScene, _chosenNameOfCubeMat);
+
+        Vector3[] hizlar = new Vector3[_allCubesInScene.Count];
+        for (int i = 0; i < hizlar.Length; i++)
+            hizlar[i] = _rigiStructure.GetPointVelocity(_allCubesInScene[i].transform.position);
+
+        // Küpler iç içe: sondan başa ayrılır ki her küp yalnız kendini taşısın
+        for (int i = hizlar.Length - 1; i >= 0; i--)
+        {
+            GameObject go = _allCubesInScene[i].gameObject;
+            go.transform.SetParent(null, true);
+            Rigidbody rb = go.AddComponent<Rigidbody>();
+            rb.velocity = hizlar[i] + UnityEngine.Random.insideUnitSphere * 1.5f;
+            rb.angularVelocity = UnityEngine.Random.insideUnitSphere * 3f;
+            Destroy(go, 8f);
+        }
+        _rigiStructure.isKinematic = true;
     }
 
 
