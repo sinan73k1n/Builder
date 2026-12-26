@@ -209,6 +209,7 @@ public class GameManager : MonoBehaviour
         _showAnimOfCube = true;
 
         int oncekiYukseklik = _heightMax;
+        int eskiRekor = KYTGameFree.GetBestHeight();
         UpdateScore();
 
         // Kule yükseldiyse nota bir basamak çıkar, yana konan blok kalın sesle oturur
@@ -218,7 +219,15 @@ public class GameManager : MonoBehaviour
         if (_efektler) _efektler.BlokKondu(_cubeLast);
         if (_coin) _coin.BlokKondu(_cubeLast, _heightMax);
         KYTGorev.BlokKondu(_cubeLast.Ad, _heightMax);
-        if (KYTGorev.YeniBiten()) Yazi("TASK DONE!");
+        int yildiz = KYTBlok.KonduSay(_cubeLast.Ad);
+        bool gorevBitti = KYTGorev.YeniBiten();
+        if (yildiz >= 0)
+        {
+            Yazi(KYTBlok.YILDIZ_ADI[yildiz] + " STAR!\n" + KYTGameFree.GetGorunenAd(_cubeLast.Ad));
+            SoundBox.instance.PlayOneShot(NamesOfSound.KazandiTada);
+        }
+        else if (KYTYukseltme.SeviyeAcildi(eskiRekor, KYTGameFree.GetBestHeight())) Yazi("NEW BOOSTS\nIN SHOP!");
+        else if (gorevBitti) Yazi("TASK DONE!");
         StoktanDus(_cubeLast.Ad);
     }
 

@@ -8,6 +8,7 @@ public static class KYTBlok
     const string ALINDI = "block owned ";
     const string ESKI_OYUNCU = "blocks from first version";
     const string STOK = "block stock ";
+    const string KONAN = "blocks placed ";
 
     // Listelerde bu sırayla görünür
     public static readonly NameOfCubeMaterial[] HEPSI =
@@ -66,6 +67,25 @@ public static class KYTBlok
     public static void Kullan(NameOfCubeMaterial ad)
     {
         if (!Sinirsiz(ad)) PlayerPrefs.SetInt(STOK + ad, Mathf.Max(0, Stok(ad) - 1));
+    }
+
+    // USTALIK YILDIZLARI: o bloktan toplam bu kadar koyunca bronz, gümüş, altın. Parayla satılmaz.
+    public static readonly int[] YILDIZ = { 500, 2000, 10000 };
+    public static readonly string[] YILDIZ_ADI = { "BRONZE", "SILVER", "GOLD" };
+    public static readonly Color[] YILDIZ_RENGI = { new Color(0.86f, 0.52f, 0.26f), new Color(0.82f, 0.88f, 0.96f), new Color(1f, 0.82f, 0.25f) };
+
+    public static int Konan(NameOfCubeMaterial ad) => PlayerPrefs.GetInt(KONAN + ad, 0);
+    public static int Yildiz(NameOfCubeMaterial ad)
+    {
+        int y = 0;
+        while (y < YILDIZ.Length && Konan(ad) >= YILDIZ[y]) y++;
+        return y;
+    }
+    // Her küpte çağrılır (diske yazma sonra). Bu küple yıldız kazanıldıysa numarası, yoksa -1.
+    public static int KonduSay(NameOfCubeMaterial ad)
+    {
+        PlayerPrefs.SetInt(KONAN + ad, Konan(ad) + 1);
+        return System.Array.IndexOf(YILDIZ, Konan(ad));
     }
 
     // Blok sandığından çıkanlar

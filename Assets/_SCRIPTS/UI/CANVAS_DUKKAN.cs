@@ -102,7 +102,7 @@ public class CANVAS_DUKKAN : MonoBehaviour
     void YukseltmeAl(DUKKAN_YUKSELTME satir)
     {
         if (KYTYukseltme.Bitti(satir.Tur)) return;
-        Transform para = KYTYukseltme.ElmasIster(satir.Tur) ? _txtElmas.transform : _txtCoin.transform;
+        Transform para = !KYTYukseltme.KatYeter(satir.Tur) ? satir.Dugme : KYTYukseltme.ElmasIster(satir.Tur) ? _txtElmas.transform : _txtCoin.transform;
         bool alindi = KYTYukseltme.SatinAl(satir.Tur);
         SoundBox.instance.PlayOneShot(alindi ? NamesOfSound.KazandiTada : NamesOfSound.fail);
         Yaz();
@@ -153,7 +153,7 @@ public class CANVAS_DUKKAN : MonoBehaviour
     public static void FiyatYaz(TMP_Text txt, Image para, bool bitti, int fiyat)
     {
         para.gameObject.SetActive(!bitti);
-        txt.text = bitti ? "MAX" : "" + fiyat;
+        txt.text = bitti ? "MAX" : fiyat < 1000 ? "" + fiyat : "<size=75%>" + fiyat + "</size>"; // dört basamak düğmeden taşmasın
         txt.rectTransform.anchoredPosition = new Vector2(bitti ? -52 : -28, 0);
     }
 

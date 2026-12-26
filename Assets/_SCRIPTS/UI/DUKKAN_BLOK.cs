@@ -12,6 +12,8 @@ public class DUKKAN_BLOK : MonoBehaviour
     [SerializeField] Button _btnAl, _btnSec;
     [SerializeField] Image _imgPara;
     [SerializeField] RectTransform _guc;
+    [Header("Ustalık yıldızları: bronz, gümüş, altın")]
+    [SerializeField] Image[] _yildizlar;
     [SerializeField] Color _renkKullan = new Color(0.32f, 0.6f, 0.9f), _renkSecili = new Color(0.36f, 0.7f, 0.36f);
 
     NameOfCubeMaterial _ad;
@@ -34,8 +36,13 @@ public class DUKKAN_BLOK : MonoBehaviour
         bool elmasla = !var && KYTBlok.ElmasIster(_ad);
         int fiyat = var ? KYTBlok.PaketFiyati(_ad) : KYTBlok.Fiyat(_ad);
 
-        _txtAciklama.text = sinirsiz ? "FREE, NO LIMIT" :
-            (var ? "STOCK " + KYTBlok.Stok(_ad) : "LOCKED") + "\nMAX " + KYTBlok.OyunSiniri(_ad) + " PER GAME";
+        int yildiz = KYTBlok.Yildiz(_ad);
+        for (int i = 0; i < _yildizlar.Length; i++)
+            _yildizlar[i].color = i < yildiz ? KYTBlok.YILDIZ_RENGI[i] : new Color(1, 1, 1, 0.16f);
+        string konan = "\nPLACED " + KYTBlok.Konan(_ad) + (yildiz < KYTBlok.YILDIZ.Length ? "/" + KYTBlok.YILDIZ[yildiz] : "");
+
+        _txtAciklama.text = (sinirsiz ? "FREE, NO LIMIT" :
+            (var ? "STOCK " + KYTBlok.Stok(_ad) : "LOCKED") + "\nMAX " + KYTBlok.OyunSiniri(_ad) + " PER GAME") + (var ? konan : "");
         _btnAl.gameObject.SetActive(!sinirsiz);
         _imgPara.sprite = elmasla ? elmas : coin;
         _txtFiyat.text = "" + fiyat;

@@ -22,10 +22,12 @@ public class DUKKAN_YUKSELTME : MonoBehaviour
 
     public Yukseltme Tur => _tur;
     public Transform Cubuk => _cubuk;
+    public Transform Dugme => _btn.transform;
 
     public void Kur(Action<DUKKAN_YUKSELTME> dokunuldu)
     {
         _aciklama = _txtAciklama.text;
+        _txtFiyat.enableWordWrapping = false;
         _btn.onClick.AddListener(() => dokunuldu(this));
         bool acik = KYTYukseltme.Acik(_tur);
         _kilit.SetActive(!acik);
@@ -54,6 +56,13 @@ public class DUKKAN_YUKSELTME : MonoBehaviour
             _parcalar[i].color = c;
         }
         CANVAS_DUKKAN.FiyatYaz(_txtFiyat, _imgPara, KYTYukseltme.Bitti(_tur), KYTYukseltme.Fiyat(_tur));
+        // Para yetse de alınamaz: fiyat yerine gereken rekor yazar
+        if (!KYTYukseltme.KatYeter(_tur))
+        {
+            _imgPara.gameObject.SetActive(false);
+            _txtFiyat.text = "<align=center><size=20>REACH\nHEIGHT " + KYTYukseltme.GerekenKat(_tur) + "</size></align>";
+            _txtFiyat.rectTransform.anchoredPosition = new Vector2(-_txtFiyat.rectTransform.sizeDelta.x / 2, 0);
+        }
         _imgPara.sprite = KYTYukseltme.ElmasIster(_tur) ? elmas : coin;
         _btn.image.color = KYTYukseltme.Yeter(_tur) ? alinir : yetmez;
     }

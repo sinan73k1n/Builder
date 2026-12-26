@@ -33,7 +33,22 @@ public static class KYTYukseltme
     public static bool ElmasIster(Yukseltme y, int seviye) => FIYAT[(int)y][seviye] < 0;
     public static bool ElmasIster(Yukseltme y) => !Bitti(y) && ElmasIster(y, Seviye(y));
     public static int Fiyat(Yukseltme y) => Bitti(y) ? 0 : Mathf.Abs(FIYAT[(int)y][Seviye(y)]);
-    public static bool Yeter(Yukseltme y) => !Bitti(y) && (ElmasIster(y) ? KYTElmas.Toplam : KYTCoin.Toplam) >= Fiyat(y);
+
+    // Üst seviyeler parayla değil yükselerek açılır: büyük paket alan her şeyi bir anda bitirmesin.
+    // Alınmış seviye geri alınmaz; yalnız sıradakini almak için rekor gerekir.
+    static readonly int[] KAT_SEVIYE = { 3, 5, 7 }, KAT = { 30, 40, 50 };
+    // Sıradaki seviye için gereken rekor; 0 = şart yok
+    public static int GerekenKat(Yukseltme y)
+    {
+        int kat = 0;
+        for (int i = 0; i < KAT.Length; i++) if (!Bitti(y) && Seviye(y) >= KAT_SEVIYE[i]) kat = KAT[i];
+        return kat;
+    }
+    public static bool KatYeter(Yukseltme y) => KYTGameFree.GetBestHeight() >= GerekenKat(y);
+    // Rekor böyle yükselince yeni seviyeler satışa açıldı mı
+    public static bool SeviyeAcildi(int eskiRekor, int yeniRekor) => System.Array.Exists(KAT, k => eskiRekor < k && yeniRekor >= k);
+
+    public static bool Yeter(Yukseltme y) => !Bitti(y) && KatYeter(y) && (ElmasIster(y) ? KYTElmas.Toplam : KYTCoin.Toplam) >= Fiyat(y);
 
     // Coin yükseltmesi baştan açık; diğerleri konusuna yakın sandıkla açılır
     public static bool Acik(Yukseltme y) => y == Yukseltme.Coin || KYTSandik.Acik(Sandik(y));
@@ -54,7 +69,7 @@ public static class KYTYukseltme
 
     public static bool SatinAl(Yukseltme y)
     {
-        if (Bitti(y) || !Acik(y) || !(ElmasIster(y) ? KYTElmas.Harca(Fiyat(y)) : KYTCoin.Harca(Fiyat(y)))) return false;
+        if (Bitti(y) || !Acik(y) || !KatYeter(y) || !(ElmasIster(y) ? KYTElmas.Harca(Fiyat(y)) : KYTCoin.Harca(Fiyat(y)))) return false;
         PlayerPrefs.SetInt(ANAHTAR[(int)y], Seviye(y) + 1);
         PlayerPrefs.Save();
         return true;

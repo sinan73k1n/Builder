@@ -10,7 +10,7 @@ public static class SATIS
 {
     const string REKLAMSIZ = "no ads";
     public static readonly string[] KIMLIK = { "no_ads", "coins_1", "coins_2", "coins_3", "coins_4", "diamonds_1", "diamonds_2", "diamonds_3", "diamonds_4" };
-    static readonly int[] ADET = { 0, 500, 1500, 4000, 10000, 20, 60, 150, 400 };
+    static readonly int[] ADET = { 0, 750, 1750, 4000, 9000, 20, 60, 150, 400 };
     // Yalnız deneme ekranında görünür; gerçek fiyat oyuncunun para birimiyle Google Play'den gelir
     static readonly decimal[] TEST_FIYAT = { 2.99m, 0.99m, 1.99m, 3.99m, 7.99m, 0.99m, 1.99m, 3.99m, 7.99m };
 
