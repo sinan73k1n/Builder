@@ -29,7 +29,7 @@ public class COIN : MonoBehaviour
     EFEKTLER _efektler;
     Cube _kup;
     FaceOfCube _yuz;
-    int _kalan, _deger, _renk, _verilen;
+    int _kalan, _deger, _renk, _verilen, _hazir;
     bool _bitti, _elmasMi;
 
     public int Toplanan { get; private set; }
@@ -57,13 +57,19 @@ public class COIN : MonoBehaviour
     {
         if (!_kup) return;
         bool alindi = _kup == kup && _yuz == yuz;
+        string onYazi = "";
+        if (!alindi && KYTYukseltme.MiknatisCekti())
+        {
+            alindi = true;
+            onYazi = "MAGNET\n";
+        }
         _kup = null;
         if (alindi)
         {
             Vector3 yer = _para.position;
             Kaldir(0);
-            if (_elmasMi) ElmasKazan(yer);
-            else Kazan(_deger, yer, _renk < 0 ? "" : "x" + KYTYukseltme.RenkCarpani(_renk) + "\n", _renk);
+            if (_elmasMi) ElmasKazan(yer, onYazi);
+            else Kazan(_deger, yer, onYazi + (_renk < 0 ? "" : "x" + KYTYukseltme.RenkCarpani(_renk) + "\n"), _renk);
         }
         else Kaldir(0.2f);
     }
@@ -88,12 +94,12 @@ public class COIN : MonoBehaviour
         if (_efektler) _efektler.CoinAlindi(yer, renk < 0 ? SARI : RENKLER[renk]);
     }
 
-    void ElmasKazan(Vector3 yer)
+    void ElmasKazan(Vector3 yer, string onYazi)
     {
         ToplananElmas++;
         KYTElmas.Ekle(1);
         SoundBox.instance.PlayOneShot(NamesOfSound.KazandiSucsses);
-        if (_canvasUI) _canvasUI.Yazi("+1 DIAMOND", yer);
+        if (_canvasUI) _canvasUI.Yazi(onYazi + "+1 DIAMOND", yer);
         if (_efektler) _efektler.CoinAlindi(yer, ELMAS);
     }
 
@@ -114,10 +120,13 @@ public class COIN : MonoBehaviour
         int odul = KYTCoin.YukseklikOdulu(yukseklik);
         KYTCoin.Ekle(odul - _verilen);
         _verilen = odul;
-        return odul;
+        return odul - _hazir;
     }
 
     public void Devam() { _bitti = false; }
+
+    // Hazır gelen katların yükseklik ödülü yoktur
+    public void HazirKat(int kat) { _verilen = _hazir = KYTCoin.YukseklikOdulu(kat); }
 
     IEnumerator Belir(Cube kup, int deger)
     {

@@ -98,6 +98,7 @@ public class GameManager : MonoBehaviour
     IEnumerator StartCor()
     {
         _cubeLast.SetMaterial(_chosenMat);
+        if (KYTYukseltme.BaslangicKati > 0) HazirBasla(KYTYukseltme.BaslangicKati);
         _rigiStructure.useGravity = true;
         _rigiStructure.isKinematic = false;
         _showAnimOfCube = true;
@@ -466,6 +467,22 @@ public class GameManager : MonoBehaviour
         if (_efektler) _efektler.Buz(SonKupYeri);
         SetActiveBtnPause(true);
         UpdateScore();
+    }
+
+    // Hazır başlangıç yükseltmesi: 3x3 taban ve ortasında yükselen sütun
+    void HazirBasla(int kat)
+    {
+        // Köşeden başlayıp içe kıvrılır, ortada biter (küpler hep bir öncekine değmeli)
+        var yerler = new List<Vector3>
+        {
+            new Vector3(-1, 0, -1), new Vector3(0, 0, -1), new Vector3(1, 0, -1), new Vector3(1, 0, 0), new Vector3(1, 0, 1),
+            new Vector3(0, 0, 1), new Vector3(-1, 0, 1), new Vector3(-1, 0, 0), Vector3.zero
+        };
+        for (int i = 1; i <= kat; i++) yerler.Add(Vector3.up * i);
+        _cubeLast.gameObject.SetActive(false);
+        Destroy(_cubeLast.gameObject);
+        KuleKur(yerler, yerler.ConvertAll(_ => _chosenMat));
+        if (_coin) _coin.HazirKat(kat);
     }
 
     // Verilen yerlere sırayla küp koyar. Süre, oyuncu ilk küpünü koyana kadar işlemez.

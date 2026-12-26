@@ -1,13 +1,14 @@
 using UnityEngine;
 
-public enum Yukseltme { Coin, RenkliCoin, Yavas, Elmas, Sure }
+public enum Yukseltme { Coin, RenkliCoin, Yavas, Elmas, Sure, Miknatis, Saglam, Baslangic }
 
 // Dükkândaki kalıcı yükseltmeler. Hepsi aynı düzende: seviye kaydı, seviye başına fiyat, etki.
 // Anahtar metinleri yayına çıktıktan sonra DEĞİŞMEZ (oyuncunun aldığı seviyeler sıfırlanır).
 public static class KYTYukseltme
 {
     // Yukseltme sırasıyla
-    static readonly string[] ANAHTAR = { "upgrade coin rate", "upgrade color coin", "upgrade slow cube", "upgrade diamond find", "time level" };
+    static readonly string[] ANAHTAR = { "upgrade coin rate", "upgrade color coin", "upgrade slow cube", "upgrade diamond find", "time level",
+        "upgrade magnet", "upgrade strong cube", "upgrade head start" };
     // Eksi fiyat = elmas
     static readonly int[][] FIYAT =
     {
@@ -15,7 +16,10 @@ public static class KYTYukseltme
         new[] { 300, 800, -15, -40 },
         new[] { 100, 200, 350, -5, 500, 800, 1200, -15, -25, -40 },
         new[] { 400, 800, 1500, 2500, 4000 },
-        new[] { 100, 200, 400, 800, 1600 }
+        new[] { 100, 200, 400, 800, 1600 },
+        new[] { 300, 600, 1200, -10, -20 },
+        new[] { 250, 500, 1000, -10, -25 },
+        new[] { 400, 800, -10, -20, -35 }
     };
 
     static readonly int[] CARPAN = { 3, 5, 10, 25 };
@@ -41,6 +45,9 @@ public static class KYTYukseltme
             case Yukseltme.RenkliCoin: return SandikOdul.Blok;
             case Yukseltme.Yavas: return SandikOdul.Zaman;
             case Yukseltme.Elmas: return SandikOdul.Elmas;
+            case Yukseltme.Miknatis:
+            case Yukseltme.Saglam: return SandikOdul.Radar;
+            case Yukseltme.Baslangic: return SandikOdul.Toprak;
             default: return SandikOdul.Sure;
         }
     }
@@ -75,6 +82,21 @@ public static class KYTYukseltme
 
     public static float EkSaniye => Seviye(Yukseltme.Sure) * 0.2f;
 
+    // Yanındaki yüze konan küpün coini yine de alma ihtimali
+    public static bool MiknatisCekti() => Random.value < Seviye(Yukseltme.Miknatis) * 0.1f;
+
+    // Çarpan tehdit "adet" küp götürecekti: her küp ayrı ayrı tutunabilir
+    public static int KopanKup(int adet)
+    {
+        int kopan = 0;
+        for (int i = 0; i < adet; i++)
+            if (Random.value >= Seviye(Yukseltme.Saglam) * 0.1f) kopan++;
+        return kopan;
+    }
+
+    // Oyunun hazır başladığı kat; 0 = tek küple
+    public static int BaslangicKati => Seviye(Yukseltme.Baslangic);
+
     // Dükkân satırındaki ikinci satır: şu anki durum, sayıyla
     public static string Durum(Yukseltme y)
     {
@@ -86,6 +108,9 @@ public static class KYTYukseltme
             case Yukseltme.RenkliCoin: return Bitti(y) ? "ALL COLORS ACTIVE" : "NEXT: " + RENK[s] + " x" + CARPAN[s];
             case Yukseltme.Yavas: return "NOW: SPEED-UP -" + s * 5 + "%";
             case Yukseltme.Elmas: return s == 0 ? "NOW: NEVER" : "NOW: " + (ELMAS_SANSI[s] * 100).ToString("0.#", c) + "% PER COIN";
+            case Yukseltme.Miknatis: return "NOW: " + s * 10 + "% CHANCE";
+            case Yukseltme.Saglam: return "NOW: " + s * 10 + "% CHANCE";
+            case Yukseltme.Baslangic: return s == 0 ? "NOW: ONE CUBE" : "NOW: HEIGHT " + s;
             default: return "NOW: +" + EkSaniye.ToString("0.0", c) + " SEC";
         }
     }

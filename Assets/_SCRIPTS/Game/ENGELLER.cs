@@ -246,7 +246,7 @@ public class ENGELLER : MonoBehaviour
             Vector3 uc = gm.SonKupYeri;
             if (ufo)
             {
-                foreach (var kup in gm.KupKopar(_tur.kup, Vector3.zero))
+                foreach (var kup in Kopar(gm, Vector3.zero))
                 {
                     kup.GetComponent<Rigidbody>().isKinematic = true;
                     _cekilen.Add(kup);
@@ -258,7 +258,7 @@ public class ENGELLER : MonoBehaviour
                 STTitresim.Yikilis();
                 if (_efektler) _efektler.Sac(uc, 40, new Color(1f, 0.35f, 0.25f), 0.8f, 2f);
                 Patlat(uc, _boy * 2f);
-                gm.KupKopar(_tur.kup, _kamera.right * _yon);
+                Kopar(gm, _kamera.right * _yon);
             }
         }
         if (g < sure) return;
@@ -333,7 +333,15 @@ public class ENGELLER : MonoBehaviour
         }
         _asama = Asama.Dusus;
         _gecen = 0;
-        if (_tur.kup > 0) gm.KupKopar(_tur.kup, itme);
+        if (_tur.kup > 0) Kopar(gm, itme);
+    }
+
+    // Güçlendirilmiş küpler tutunabilir
+    List<Cube> Kopar(GameManager gm, Vector3 itme)
+    {
+        int kopan = KYTYukseltme.KopanKup(_tur.kup);
+        if (kopan < _tur.kup) gm.Yazi("STRONG!\n" + (_tur.kup - kopan) + " SAVED");
+        return gm.KupKopar(kopan, itme);
     }
 
     void Dusus(float dt)
