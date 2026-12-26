@@ -166,7 +166,7 @@ public class GameManager : MonoBehaviour
         _canvasUI.SetSure(1f - _gecenSure / sure);
         if (_gecenSure >= sure) BlokKoy();
     }
-    float GetBlokSuresi() => Mathf.Lerp(_sureBaslangic, _sureEnKisa, (float)_allCubesInScene.Count / _sureEnKisaBlok);
+    float GetBlokSuresi() => Mathf.Lerp(_sureBaslangic, _sureEnKisa, (float)_allCubesInScene.Count / _sureEnKisaBlok) + KYTSure.EkSaniye;
 
 
     //BUTTON HANDLES

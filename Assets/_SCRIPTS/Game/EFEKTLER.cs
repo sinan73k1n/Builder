@@ -115,6 +115,11 @@ public class EFEKTLER : MonoBehaviour
             case NameOfCubeMaterial.Kutuk: return new Color(0.72f, 0.5f, 0.3f);
             case NameOfCubeMaterial.Agac1:
             case NameOfCubeMaterial.Agac2: return new Color(0.62f, 0.36f, 0.2f);
+            case NameOfCubeMaterial.Tas: return new Color(0.6f, 0.62f, 0.68f);
+            case NameOfCubeMaterial.Buz: return new Color(0.7f, 0.92f, 1f);
+            case NameOfCubeMaterial.Altin: return new Color(1f, 0.8f, 0.25f);
+            case NameOfCubeMaterial.Lav: return new Color(1f, 0.5f, 0.12f);
+            case NameOfCubeMaterial.Galaksi: return new Color(0.75f, 0.4f, 0.95f);
             default: return new Color(0.8f, 0.3f, 0.24f);
         }
     }

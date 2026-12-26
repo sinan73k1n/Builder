@@ -3,11 +3,20 @@ using UnityEngine.UI;
 using TMPro;
 using DG.Tweening;
 
-// Dükkân penceresi: ana menüden açılır, coin ve elmasla toprak ve eşya satar.
+// Dükkân penceresi: ana menüden açılır, coin ve elmasla eşya, yükseltme ve blok satar.
 public class CANVAS_DUKKAN : MonoBehaviour
 {
     [SerializeField] Button _btnGeri;
     [SerializeField] TMP_Text _txtCoin, _txtElmas;
+    [Header("Sekmeler: eşya, yükseltme, blok")]
+    [SerializeField] Button[] _btnSekme;
+    [SerializeField] GameObject[] _sayfa;
+    [SerializeField] Color _renkSekme = new Color(0.36f, 0.4f, 0.62f), _renkSekmeAcik = new Color(1f, 0.68f, 0.2f);
+    [SerializeField] DUKKAN_BLOK[] _bloklar;
+    [Header("Süre: seviye seviye, coin")]
+    [SerializeField] Button _btnSure;
+    [SerializeField] Image _imgSurePara;
+    [SerializeField] TMP_Text _txtSureFiyat, _txtSureSeviye;
     [Header("Toprak: tek tek kare, önce coin sonra elmas")]
     [SerializeField] Button _btnToprak;
     [SerializeField] Image _imgToprakPara;
@@ -17,7 +26,7 @@ public class CANVAS_DUKKAN : MonoBehaviour
     [Header("Esya sırasıyla: bomba, zaman, radar")]
     [SerializeField] Button[] _btnAl;
     [SerializeField] TMP_Text[] _txtFiyat, _txtAdet;
-    [Header("Kilit örtüleri: bomba, zaman, radar, toprak")]
+    [Header("Kilit örtüleri: bomba, zaman, radar, toprak, süre, bloklar")]
     [SerializeField] GameObject[] _kilitler;
     [SerializeField] TMP_Text[] _txtKilit;
     [SerializeField] GameObject _elmasKutu, _elmasIpucu;
@@ -31,8 +40,19 @@ public class CANVAS_DUKKAN : MonoBehaviour
             _btnAl[i].onClick.AddListener(() => Al(e));
         }
         _btnToprak.onClick.AddListener(ToprakAl);
+        _btnSure.onClick.AddListener(SureAl);
+        for (int i = 0; i < _btnSekme.Length; i++)
+        {
+            int no = i;
+            _btnSekme[i].onClick.AddListener(() =>
+            {
+                SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
+                SekmeAc(no);
+            });
+        }
+        for (int i = 0; i < _bloklar.Length; i++) _bloklar[i].Kur(KYTBlok.SATILAN[i], BlokDokunuldu);
         _btnGeri.onClick.AddListener(Kapat);
-        SandikOdul[] satir = { SandikOdul.Bomba, SandikOdul.Zaman, SandikOdul.Radar, SandikOdul.Toprak };
+        SandikOdul[] satir = { SandikOdul.Bomba, SandikOdul.Zaman, SandikOdul.Radar, SandikOdul.Toprak, SandikOdul.Sure, SandikOdul.Blok };
         for (int i = 0; i < satir.Length; i++)
         {
             _kilitler[i].SetActive(!KYTSandik.Acik(satir[i]));
@@ -42,6 +62,7 @@ public class CANVAS_DUKKAN : MonoBehaviour
         _elmasKutu.SetActive(elmas);
         _elmasIpucu.SetActive(elmas);
         if (!elmas) ((RectTransform)_txtCoin.transform.parent).anchoredPosition *= Vector2.up; // tek para: ortada dursun
+        SekmeAc(0);
         Yaz();
     }
 
@@ -54,6 +75,49 @@ public class CANVAS_DUKKAN : MonoBehaviour
         SoundBox.instance.PlayOneShot(alindi ? NamesOfSound.coin : NamesOfSound.fail);
         Yaz();
         Zipla(alindi ? _txtAdet[(int)e].transform : _txtCoin.transform);
+    }
+
+    void SekmeAc(int no)
+    {
+        for (int i = 0; i < _sayfa.Length; i++)
+        {
+            _sayfa[i].SetActive(i == no);
+            _btnSekme[i].image.color = i == no ? _renkSekmeAcik : _renkSekme;
+        }
+    }
+
+    void SureAl()
+    {
+        if (KYTSure.Bitti) return;
+        bool alindi = KYTSure.SatinAl();
+        SoundBox.instance.PlayOneShot(alindi ? NamesOfSound.KazandiTada : NamesOfSound.fail);
+        Yaz();
+        Zipla(alindi ? _txtSureSeviye.transform : _txtCoin.transform);
+    }
+
+    // Alınmamış blok satın alınır, alınmış blok seçilir
+    void BlokDokunuldu(DUKKAN_BLOK kart, NameOfCubeMaterial ad)
+    {
+        if (KYTBlok.Var(ad))
+        {
+            KYTGameFree.SetChosenMaterial(ad);
+            PlayerPrefs.Save();
+            SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
+            Yaz();
+            return;
+        }
+        bool alindi = KYTBlok.SatinAl(ad);
+        SoundBox.instance.PlayOneShot(alindi ? NamesOfSound.KazandiTada : NamesOfSound.fail);
+        Yaz();
+        Zipla(alindi ? kart.Kup : KYTBlok.ElmasIster(ad) ? _txtElmas.transform : _txtCoin.transform);
+    }
+
+    // Yükseltme bitince para simgesi gider, düğmede MAX yazar
+    void FiyatYaz(TMP_Text txt, Image para, bool bitti, int fiyat)
+    {
+        para.gameObject.SetActive(!bitti);
+        txt.text = bitti ? "MAX" : "" + fiyat;
+        txt.rectTransform.anchoredPosition = new Vector2(bitti ? -52 : -28, 0);
     }
 
     void ToprakAl()
@@ -77,11 +141,14 @@ public class CANVAS_DUKKAN : MonoBehaviour
         _txtCoin.text = "" + KYTCoin.Toplam;
         _txtElmas.text = "" + KYTElmas.Toplam;
         _txtToprakAdet.text = KYTZemin.Kare + "/" + KYTZemin.EnCok;
-        _imgToprakPara.gameObject.SetActive(!KYTZemin.Bitti);
         _imgToprakPara.sprite = KYTZemin.ElmasIster ? _resimElmas : _resimCoin;
-        _txtToprakFiyat.text = KYTZemin.Bitti ? "MAX" : "" + KYTZemin.Fiyat;
-        _txtToprakFiyat.rectTransform.anchoredPosition = new Vector2(KYTZemin.Bitti ? -52 : -28, 0); // MAX yazısında para simgesi yok
+        FiyatYaz(_txtToprakFiyat, _imgToprakPara, KYTZemin.Bitti, KYTZemin.Fiyat);
         _btnToprak.image.color = KYTZemin.Yeter ? _renkAlinir : _renkYetmez;
+        _txtSureSeviye.text = KYTSure.Seviye + "/" + KYTSure.EnCok;
+        FiyatYaz(_txtSureFiyat, _imgSurePara, KYTSure.Bitti, KYTSure.Fiyat);
+        _btnSure.image.color = !KYTSure.Bitti && KYTCoin.Toplam >= KYTSure.Fiyat ? _renkAlinir : _renkYetmez;
+        for (int i = 0; i < _bloklar.Length; i++)
+            _bloklar[i].Yaz(KYTBlok.ElmasIster(KYTBlok.SATILAN[i]) ? _resimElmas : _resimCoin, _renkAlinir, _renkYetmez);
         for (int i = 0; i < _btnAl.Length; i++)
         {
             Esya e = (Esya)i;

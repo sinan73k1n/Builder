@@ -18,6 +18,11 @@ public class KYTGameFree : MonoBehaviour
             case NameOfCubeMaterial.Agac2: return "Agac";
             case NameOfCubeMaterial.Ytong: return "Ytong" ;
             case NameOfCubeMaterial.Tugla: return "Tugla";
+            case NameOfCubeMaterial.Tas:
+            case NameOfCubeMaterial.Buz:
+            case NameOfCubeMaterial.Altin:
+            case NameOfCubeMaterial.Lav:
+            case NameOfCubeMaterial.Galaksi: return name.ToString();
             default:
                 return "Null";
         }
@@ -32,6 +37,11 @@ public class KYTGameFree : MonoBehaviour
             case NameOfCubeMaterial.Agac1:
             case NameOfCubeMaterial.Agac2: return "WOOD";
             case NameOfCubeMaterial.Ytong: return "CONCRETE";
+            case NameOfCubeMaterial.Tas: return "STONE";
+            case NameOfCubeMaterial.Buz: return "ICE";
+            case NameOfCubeMaterial.Altin: return "GOLD";
+            case NameOfCubeMaterial.Lav: return "LAVA";
+            case NameOfCubeMaterial.Galaksi: return "GALAXY";
             default: return "BRICK";
         }
     }
@@ -39,6 +49,8 @@ public class KYTGameFree : MonoBehaviour
     public static NameOfCubeMaterial GetChosenMaterial()
     {
         string temp = PlayerPrefs.GetString(GAME_FREE_CHOSEN_MATERIAL);
+        foreach (var ad in KYTBlok.SATILAN)
+            if (temp == ad.ToString() && KYTBlok.Var(ad)) return ad;
 
         switch (temp)
         {

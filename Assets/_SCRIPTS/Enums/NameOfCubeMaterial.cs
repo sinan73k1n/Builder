@@ -4,5 +4,6 @@
     Tugla,
     Agac1,Agac2,
     Ytong,
-    Kutuk
+    Kutuk,
+    Tas, Buz, Altin, Lav, Galaksi
 }

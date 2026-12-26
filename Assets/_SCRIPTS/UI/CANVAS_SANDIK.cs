@@ -13,14 +13,16 @@ public class CANVAS_SANDIK : MonoBehaviour
     [Header("SandikOdul sırasıyla")]
     [SerializeField] Sprite[] _oduller;
 
-    static readonly string[] AD = { "BOMB", "FREEZE", "RADAR", "DIAMONDS", "LAND" };
+    static readonly string[] AD = { "BOMB", "FREEZE", "RADAR", "DIAMONDS", "LAND", "NEW BLOCKS", "MORE TIME" };
     static readonly string[] ACIKLAMA =
     {
         "PUT A BLOCK IN THE WRONG PLACE?\nBLOW IT UP!",
         "STOPS THE TIMER\nUNTIL YOU PLACE A BLOCK",
         "ALL THREATS MISS YOU\nFOR 5 FLOORS",
         "+5 DIAMONDS! EARN MORE AT\nHEIGHT 20 OR WITH A NEW BEST",
-        "WIDEN YOUR BASE TILE BY TILE\nNOW IN THE SHOP"
+        "WIDEN YOUR BASE TILE BY TILE\nNOW IN THE SHOP",
+        "STONE BLOCK IS YOURS!\nFIND MORE IN THE SHOP",
+        "GET EXTRA TIME FOR EVERY BLOCK\nNOW IN THE SHOP"
     };
     const float SARSINTI = 0.9f;
 
