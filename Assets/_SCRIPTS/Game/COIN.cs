@@ -8,30 +8,42 @@ using DG.Tweening;
 public class COIN : MonoBehaviour
 {
     [SerializeField] Transform _para;
-    [Tooltip("İlk coin en erken bu blokta")]
-    [SerializeField] [Range(2, 20)] int _ilkBlok = 4;
-    [Tooltip("İki coin arasında geçen blok sayısı")]
-    [SerializeField] [Range(1, 20)] int _enAz = 3, _enCok = 6;
+    [Header("Az bulunanlar: yeşil, mavi, mor, kırmızı coin ve elmas (dükkândan açılır)")]
+    [SerializeField] Material[] _renkli;
+    [SerializeField] Material _elmasMalzeme;
+    [SerializeField] Mesh _elmasModel;
     [SerializeField] [Range(0f, 1f)] float _yanYuzSansi = 0.8f;
     [SerializeField] float _donus = 150;
 
     // Küpün hangi yüzlerinin dolu olduğu, sensörler ilk fizik adımında baktıktan sonra belli olur
     const float SENSOR_SURESI = 0.22f;
 
+    static readonly Color SARI = new Color(1f, 0.78f, 0.2f), ELMAS = new Color(0.45f, 0.9f, 1f);
+    static readonly Color[] RENKLER = { new Color(0.35f, 0.9f, 0.35f), new Color(0.3f, 0.6f, 1f), new Color(0.75f, 0.4f, 1f), new Color(1f, 0.3f, 0.25f) };
+
+    MeshRenderer _cizici;
+    MeshFilter _model;
+    Material _sari;
+    Mesh _coinModel;
     CANVAS_UI _canvasUI;
     EFEKTLER _efektler;
     Cube _kup;
     FaceOfCube _yuz;
-    int _kalan, _deger;
-    bool _bitti;
+    int _kalan, _deger, _renk;
+    bool _bitti, _elmasMi;
 
     public int Toplanan { get; private set; }
+    public int ToplananElmas { get; private set; }
 
     private void Awake()
     {
         _canvasUI = FindObjectOfType<CANVAS_UI>();
         _efektler = FindObjectOfType<EFEKTLER>();
-        _kalan = _ilkBlok - 1;
+        _cizici = _para.GetComponent<MeshRenderer>();
+        _model = _para.GetComponent<MeshFilter>();
+        _sari = _cizici.sharedMaterial;
+        _coinModel = _model.sharedMesh;
+        _kalan = KYTYukseltme.CoinAraligi();
         _para.gameObject.SetActive(false);
     }
 
@@ -50,7 +62,8 @@ public class COIN : MonoBehaviour
         {
             Vector3 yer = _para.position;
             Kaldir(0);
-            Kazan(_deger, yer);
+            if (_elmasMi) ElmasKazan(yer);
+            else Kazan(_deger, yer, _renk < 0 ? "" : "x" + KYTYukseltme.RenkCarpani(_renk) + "\n", _renk);
         }
         else Kaldir(0.2f);
     }
@@ -58,19 +71,30 @@ public class COIN : MonoBehaviour
     public void BlokKondu(Cube kup, int yukseklik)
     {
         if (_bitti || --_kalan > 0) return;
-        _kalan = Random.Range(_enAz, _enCok + 1);
+        _kalan = KYTYukseltme.CoinAraligi();
         StopAllCoroutines();
-        StartCoroutine(Belir(kup, KYTCoin.YuzDegeri(yukseklik)));
+        _elmasMi = KYTYukseltme.ElmasCikti();
+        _renk = _elmasMi ? -1 : KYTYukseltme.CoinRengi();
+        StartCoroutine(Belir(kup, KYTCoin.YuzDegeri(yukseklik) * KYTYukseltme.RenkCarpani(_renk)));
     }
 
     // Coin kazandıran her şey buradan geçer
-    public void Kazan(int adet, Vector3 yer, string onYazi = "")
+    public void Kazan(int adet, Vector3 yer, string onYazi = "", int renk = -1)
     {
         Toplanan += adet;
         KYTCoin.Ekle(adet);
         SoundBox.instance.PlayOneShot(NamesOfSound.coin);
         if (_canvasUI) _canvasUI.CoinKazanildi(Toplanan, onYazi + "+" + adet, yer);
-        if (_efektler) _efektler.CoinAlindi(yer);
+        if (_efektler) _efektler.CoinAlindi(yer, renk < 0 ? SARI : RENKLER[renk]);
+    }
+
+    void ElmasKazan(Vector3 yer)
+    {
+        ToplananElmas++;
+        KYTElmas.Ekle(1);
+        SoundBox.instance.PlayOneShot(NamesOfSound.KazandiSucsses);
+        if (_canvasUI) _canvasUI.Yazi("+1 DIAMOND", yer);
+        if (_efektler) _efektler.CoinAlindi(yer, ELMAS);
     }
 
     // Coinin durduğu küp gitti
@@ -97,6 +121,8 @@ public class COIN : MonoBehaviour
         if (!kup || !GameManager.instantiate.SonKupMu(kup) || !kup.BosYuzSec(Random.value < _yanYuzSansi, out _yuz)) yield break;
         _kup = kup;
         _deger = deger;
+        _model.sharedMesh = _elmasMi ? _elmasModel : _coinModel;
+        _cizici.sharedMaterial = _elmasMi ? _elmasMalzeme : _renk < 0 ? _sari : _renkli[_renk];
         _para.DOKill();
         _para.SetParent(kup.transform, false);
         _para.localPosition = STCube.GetSpawnLocalPosFromFace(_yuz);

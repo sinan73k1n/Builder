@@ -925,9 +925,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _para: {fileID: 1775593892}
-  _ilkBlok: 4
-  _enAz: 3
-  _enCok: 6
+  _renkli:
+  - {fileID: 2100000, guid: c5c30967f30b54ee6b185dc432090633, type: 2}
+  - {fileID: 2100000, guid: 7c28a1e194255414e9c14e701ef362c2, type: 2}
+  - {fileID: 2100000, guid: 2ae0869ed76654441b2c82966495573f, type: 2}
+  - {fileID: 2100000, guid: 94e73a3ce361b4875a00df4d70f16ddf, type: 2}
+  _elmasMalzeme: {fileID: 2100000, guid: a54bf761b6d8d472e8a1043b7eccbaea, type: 2}
+  _elmasModel: {fileID: 4300000, guid: f62d566c1beb74585bebf81b1cfffead, type: 2}
   _yanYuzSansi: 0.8
   _donus: 150
 --- !u!4 &247802948

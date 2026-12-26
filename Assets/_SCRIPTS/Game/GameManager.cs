@@ -166,7 +166,7 @@ public class GameManager : MonoBehaviour
         _canvasUI.SetSure(1f - _gecenSure / sure);
         if (_gecenSure >= sure) BlokKoy();
     }
-    float GetBlokSuresi() => Mathf.Lerp(_sureBaslangic, _sureEnKisa, (float)_allCubesInScene.Count / _sureEnKisaBlok) + KYTSure.EkSaniye;
+    float GetBlokSuresi() => Mathf.Lerp(_sureBaslangic, _sureEnKisa, (float)_allCubesInScene.Count / _sureEnKisaBlok) + KYTYukseltme.EkSaniye;
 
 
     //BUTTON HANDLES
@@ -331,7 +331,9 @@ public class GameManager : MonoBehaviour
     }
     float GetSpeedAnimChange() {
         float temp= _speedAnimChange * ((50 - ((_heightMax > 0) ? (float)_heightMax : 1)) / 50);
-        return temp < 0.4f ? 0.4f : temp;
+        temp = temp < 0.4f ? 0.4f : temp;
+        // Yükseltme yalnız yükseldikçe gelen hızlanmayı geri alır
+        return Mathf.Lerp(temp, _speedAnimChange, KYTYukseltme.Yavaslatma);
     }
     public NameOfCubeMaterial GetChozenNameOfCubeMaterial() => _chosenNameOfCubeMat;
     public void SetChosenMaterial(NameOfCubeMaterial ad)
@@ -354,6 +356,7 @@ public class GameManager : MonoBehaviour
         if (_coin) _yukseklikOdulu = _coin.Bitir(_heightMax);
         _elmasOdulu = KYTElmas.OyunOdulu(_heightMax, _heightMax > _eskiEnYuksek);
         KYTElmas.Ekle(_elmasOdulu);
+        if (_coin) _elmasOdulu += _coin.ToplananElmas; // bulunanlar kayda bulununca işlendi
         if (_denge) _denge.Gizle();
         if (_ogretici) _ogretici.Gizle();
         SoundBox.instance.PlayOneShot(NamesOfSound.fail3);
