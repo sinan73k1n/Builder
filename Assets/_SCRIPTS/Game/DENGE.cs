@@ -19,21 +19,22 @@ public class DENGE : MaskableGraphic
     [Tooltip("Bakış eğikliği: 1 = tam tepeden")]
     [SerializeField] [Range(0.3f, 1f)] float _egim = 0.62f;
 
-    // GENISLIK: haritanın ortadan kenara gösterdiği küp sayısı
-    const float PLATFORM = 1.5f, KENARLIK = 0.13f, GENISLIK = 2.35f;
+    // PAY: zeminin en uzak köşesiyle haritanın kenarı arasındaki boşluk (oran)
+    const float KENARLIK = 0.13f, PAY = 1.11f;
     static readonly Color KOYU = new Color(0.09f, 0.1f, 0.18f);
 
     Transform _kule, _kamera;
     Vector3 _merkez, _gorunen;
     readonly List<Vector2> _alan = new List<Vector2>();
     bool _ilk = true;
-    float _birim;
+    float _birim, _genislik;
     Vector2 _sag, _ileri, _orta;
 
     protected override void Awake()
     {
         base.Awake();
         if (Application.isPlaying) _kamera = Camera.main.transform;
+        _genislik = KYTZemin.Yaricap() * PAY;
     }
 
     public void KuleDegisti(Transform kule, List<Cube> cubes)
@@ -46,7 +47,7 @@ public class DENGE : MaskableGraphic
         {
             Vector3 p = kule.InverseTransformPoint(cube.transform.position);
             toplam += p;
-            if (Mathf.Abs(p.y) > 0.3f || Mathf.Abs(p.x) > PLATFORM || Mathf.Abs(p.z) > PLATFORM) continue;
+            if (Mathf.Abs(p.y) > 0.3f || !KYTZemin.Var(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.z))) continue;
             for (int i = -1; i <= 1; i += 2)
                 for (int j = -1; j <= 1; j += 2)
                     koseler.Add(new Vector2(p.x + i * 0.5f, p.z + j * 0.5f));
@@ -76,16 +77,15 @@ public class DENGE : MaskableGraphic
         HaritaGorunumu gorunum = KYTAyar.Harita;
         if (!_kule || !_kamera || gorunum == HaritaGorunumu.Kapali) return;
         Rect r = GetPixelAdjustedRect();
-        _birim = Mathf.Min(r.width / 2, r.height / 2 / _egim) / GENISLIK;
+        _birim = Mathf.Min(r.width / 2, r.height / 2 / _egim) / _genislik;
         _orta = r.center;
         _sag = new Vector2(_kamera.right.x, _kamera.right.z).normalized;
         _ileri = new Vector2(-_sag.y, _sag.x);
 
         if (gorunum == HaritaGorunumu.Zemin)
         {
-            Vector2[] k = Kare(PLATFORM + KENARLIK), z = Kare(PLATFORM);
-            Dortgen(vh, k[0], k[1], k[2], k[3], _kenarlik);
-            Dortgen(vh, z[0], z[1], z[2], z[3], _zemin);
+            ZeminCiz(vh, 0.5f + KENARLIK, _kenarlik);
+            ZeminCiz(vh, 0.5f, _zemin);
         }
 
         float kalin = Mathf.Max(3f, _birim * 0.09f);
@@ -111,11 +111,14 @@ public class DENGE : MaskableGraphic
 
     Vector2 Harita(Vector2 p) => _orta + new Vector2(Vector2.Dot(p, _sag), Vector2.Dot(p, _ileri) * _egim) * _birim;
 
-    Vector2[] Kare(float yarim) => new[]
+    void ZeminCiz(VertexHelper vh, float yarim, Color renk)
     {
-        Harita(new Vector2(-yarim, -yarim)), Harita(new Vector2(-yarim, yarim)),
-        Harita(new Vector2(yarim, yarim)), Harita(new Vector2(yarim, -yarim))
-    };
+        for (int x = -KYTZemin.YARIM; x <= KYTZemin.YARIM; x++)
+            for (int z = -KYTZemin.YARIM; z <= KYTZemin.YARIM; z++)
+                if (KYTZemin.Var(x, z))
+                    Dortgen(vh, Harita(new Vector2(x - yarim, z - yarim)), Harita(new Vector2(x - yarim, z + yarim)),
+                        Harita(new Vector2(x + yarim, z + yarim)), Harita(new Vector2(x + yarim, z - yarim)), renk);
+    }
 
     static void Dortgen(VertexHelper vh, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color renk)
     {

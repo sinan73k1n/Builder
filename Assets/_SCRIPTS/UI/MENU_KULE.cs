@@ -22,7 +22,8 @@ public class MENU_KULE : MonoBehaviour
     {
         float t = Mathf.InverseLerp(0.5f, 0.75f, (float)Screen.width / Screen.height);
         transform.position = new Vector3(0, Mathf.Lerp(3.2f, 5f, t), 0);
-        transform.localScale = Vector3.one * Mathf.Lerp(1, 0.47f, t);
+        // Büyütülmüş zemin PLAY düğmesine taşmasın
+        transform.localScale = Vector3.one * Mathf.Lerp(1, 0.47f, t) * Mathf.Min(1, 2.7f / KYTZemin.Yaricap());
     }
 
     private void OnEnable() { StartCoroutine(Kur()); }

@@ -47,7 +47,7 @@ public class GameManager : MonoBehaviour
     OGRETICI _ogretici;
     COIN _coin;
     ENGELLER _engeller;
-    int _yukseklikOdulu = 0, _blokMax = 1;
+    int _yukseklikOdulu = 0, _elmasOdulu = 0, _blokMax = 1;
 
     Material _chosenMat;
     private void Awake()
@@ -63,6 +63,7 @@ public class GameManager : MonoBehaviour
         _ogretici = FindObjectOfType<OGRETICI>();
         _coin = FindObjectOfType<COIN>();
         _engeller = FindObjectOfType<ENGELLER>();
+        _enGenis = Mathf.Max(0, (KYTZemin.Yaricap() - 2.2f) * 2.5f); // büyütülmüş zemin haritanın üstüne taşmasın
         _eskiEnYuksek = KYTGameFree.GetBestHeight();
         _eskiEnCokBlok = KYTGameFree.GetBestBlocks();
         _allCubesInScene.Add(_cubeLast);
@@ -346,6 +347,8 @@ public class GameManager : MonoBehaviour
         _oyunBitti = true;
         PlayerPrefs.Save();
         if (_coin) _yukseklikOdulu = _coin.Bitir(_heightMax);
+        _elmasOdulu = KYTElmas.OyunOdulu(_heightMax, _heightMax > _eskiEnYuksek);
+        KYTElmas.Ekle(_elmasOdulu);
         if (_denge) _denge.Gizle();
         if (_ogretici) _ogretici.Gizle();
         SoundBox.instance.PlayOneShot(NamesOfSound.fail3);
@@ -371,6 +374,7 @@ public class GameManager : MonoBehaviour
         GameObject pencere = Instantiate(_canvasGameOverFree);
         CANVAS_GAME_OVER_FREE oyunSonu = pencere.GetComponent<CANVAS_GAME_OVER_FREE>();
         if (_coin) oyunSonu.SetCoin(_coin.Toplanan, _yukseklikOdulu);
+        oyunSonu.SetElmas(_elmasOdulu);
         oyunSonu.SetSkor(
             _heightMax, _blokMax, KYTGameFree.GetBestHeight(), KYTGameFree.GetBestBlocks(), _heightMax > _eskiEnYuksek, _blokMax > _eskiEnCokBlok);
     }

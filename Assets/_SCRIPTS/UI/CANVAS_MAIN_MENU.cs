@@ -10,8 +10,8 @@ public class CANVAS_MAIN_MENU : MonoBehaviour
     [SerializeField] float _delay = 0.3f;
     [SerializeField] Button _btnFreeBuild, _btnSettigns, _btnExit, _btnDukkan;
     [SerializeField] GameObject _canvasAyarlar, _canvasDukkan;
-    [SerializeField] TMP_Text _txtEnIyi, _txtCoin;
-    [SerializeField] GameObject _coinKutu;
+    [SerializeField] TMP_Text _txtEnIyi, _txtCoin, _txtElmas;
+    [SerializeField] GameObject _coinKutu, _elmasKutu;
 
     private void Awake()
     {
@@ -29,17 +29,21 @@ public class CANVAS_MAIN_MENU : MonoBehaviour
     {
         GERI_TUSU.Ekle(this, () => StartCoroutine(GoToScene(Scenes.Quit)));
         KYTCoin.Degisti += CoinYaz;
+        KYTElmas.Degisti += CoinYaz;
     }
     private void OnDisable()
     {
         GERI_TUSU.Cikar(this);
         KYTCoin.Degisti -= CoinYaz;
+        KYTElmas.Degisti -= CoinYaz;
     }
 
     void CoinYaz()
     {
         _coinKutu.SetActive(KYTCoin.Toplam > 0);
         _txtCoin.text = "" + KYTCoin.Toplam;
+        _elmasKutu.SetActive(KYTElmas.Toplam > 0);
+        _txtElmas.text = "" + KYTElmas.Toplam;
     }
 
     private void ButtonHandles()

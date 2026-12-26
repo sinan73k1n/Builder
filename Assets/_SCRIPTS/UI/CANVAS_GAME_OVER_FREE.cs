@@ -11,6 +11,8 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
     [SerializeField] TMP_Text _txtBaslik, _txtYukseklik, _txtBlok, _txtEnYuksek, _txtEnCokBlok;
     [SerializeField] CanvasGroup _grup;
     [SerializeField] TMP_Text _txtCoinKazanc, _txtCoinToplam;
+    [SerializeField] GameObject _elmasKutu;
+    [SerializeField] TMP_Text _txtElmasKazanc;
     [Tooltip("Reklamla ikiye katla: reklam gelene kadar prefab'da gizli")]
     [SerializeField] Button _btnX2;
     int _coinKazanc;
@@ -61,6 +63,14 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
         CoinYaz(0);
     }
 
+    // Elmas her oyunda gelmez; kazanılmadıysa yeri boş kalır
+    public void SetElmas(int kazanilan)
+    {
+        _elmasKutu.SetActive(kazanilan > 0);
+        _txtElmasKazanc.text = "+" + kazanilan;
+        if (kazanilan > 0) _elmasKutu.transform.DOPunchScale(Vector3.one * 0.35f, 0.6f, 5, 0.5f).SetDelay(0.7f).SetUpdate(true).SetLink(gameObject);
+    }
+
     // Reklam eklenince: önce reklam izletilir, ödül onaylanınca burası çağrılır
     void CoinIkiyeKatla()
     {
@@ -73,7 +83,7 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
 
     void CoinYaz(int bastan)
     {
-        _txtCoinToplam.text = "TOTAL: " + KYTCoin.Toplam;
+        _txtCoinToplam.text = "TOTAL\n" + KYTCoin.Toplam;
         _txtCoinToplam.gameObject.SetActive(!_btnX2.gameObject.activeSelf); // ikisi aynı yeri kullanır
         _txtCoinKazanc.text = "+" + bastan;
         DOVirtual.Float(bastan, _coinKazanc, 0.7f, v => _txtCoinKazanc.text = "+" + Mathf.RoundToInt(v)).SetEase(Ease.OutQuad).SetUpdate(true).SetLink(gameObject);
