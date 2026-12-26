@@ -11,9 +11,12 @@ public class DUKKAN_BANKA : MonoBehaviour
     [SerializeField] BANKA_SATIR _ornek;
     [SerializeField] RectTransform _liste;
     [SerializeField] Sprite _resimCoin, _resimElmas, _resimReklam, _resimReklamsiz;
+    [Tooltip("Ucuzdan pahalıya: tek, üçlü, deste, dolu sandık")]
+    [SerializeField] Sprite[] _coinPaketleri, _elmasPaketleri;
     [SerializeField] Color _renkAlinir = new Color(0.4f, 0.8f, 0.35f), _renkYetmez = new Color(0.55f, 0.58f, 0.68f), _renkParali = new Color(1f, 0.68f, 0.2f);
 
     const float ARALIK = 150;
+    static readonly float[] PAKET_BOYU = { 54, 100, 114, 118 };
 
     BANKA_SATIR _reklam, _bozdur;
     readonly Dictionary<Urun, BANKA_SATIR> _urunler = new Dictionary<Urun, BANKA_SATIR>();
@@ -33,8 +36,9 @@ public class DUKKAN_BANKA : MonoBehaviour
                 // Elmasla tanışmamış oyuncuya elmas satılmaz
                 if (SATIS.ElmasMi(u) && !elmas) continue;
                 Urun urun = u;
-                int paket = u == Urun.Reklamsiz ? 3 : ((int)u - 1) % 4; // büyük paketin simgesi de büyük
-                _urunler[u] = Ekle(u == Urun.Reklamsiz ? _resimReklamsiz : SATIS.ElmasMi(u) ? _resimElmas : _resimCoin, 58 + paket * 12,
+                bool reklamsiz = u == Urun.Reklamsiz;
+                int paket = reklamsiz ? 0 : ((int)u - 1) % 4;
+                _urunler[u] = Ekle(reklamsiz ? _resimReklamsiz : (SATIS.ElmasMi(u) ? _elmasPaketleri : _coinPaketleri)[paket], reklamsiz ? 94 : PAKET_BOYU[paket],
                     () => SATIS.Al(urun, () => Sonuc(true, _urunler[urun])), () => urun != Urun.Reklamsiz || !SATIS.Reklamsiz);
             }
         foreach (var k in _urunler) k.Value.Etiket(SATIS.Avantaj(k.Key), SATIS.Tavsiye(k.Key));

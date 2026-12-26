@@ -25924,6 +25924,16 @@ MonoBehaviour:
   _resimElmas: {fileID: 21300000, guid: e4eccb449b03480aae222595be136609, type: 3}
   _resimReklam: {fileID: 21300000, guid: ee1b7518f2f6244928c8b881d7fdc77c, type: 3}
   _resimReklamsiz: {fileID: 21300000, guid: 420522df467cb46049f267da289c84be, type: 3}
+  _coinPaketleri:
+  - {fileID: 21300000, guid: eda7bb4959b9466bba57f3c0d320b12b, type: 3}
+  - {fileID: 21300000, guid: 06f8b68a0d160414c8ea3cafdc3ee6fc, type: 3}
+  - {fileID: 21300000, guid: 94d9af9f76d7b437897a7bff2c9f80da, type: 3}
+  - {fileID: 21300000, guid: 541e34805a9df4d59a0f5ed0a1936cd9, type: 3}
+  _elmasPaketleri:
+  - {fileID: 21300000, guid: e4eccb449b03480aae222595be136609, type: 3}
+  - {fileID: 21300000, guid: 64842527d8e154bfd9b4c499598f16a3, type: 3}
+  - {fileID: 21300000, guid: 1820271935ba644e88f45485e9d41d01, type: 3}
+  - {fileID: 21300000, guid: bc8aea2722d714879bde6e10cb788bdb, type: 3}
   _renkAlinir: {r: 0.4, g: 0.8, b: 0.35, a: 1}
   _renkYetmez: {r: 0.55, g: 0.58, b: 0.68, a: 1}
   _renkParali: {r: 1, g: 0.68, b: 0.2, a: 1}
