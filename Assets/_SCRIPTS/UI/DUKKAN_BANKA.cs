@@ -37,6 +37,7 @@ public class DUKKAN_BANKA : MonoBehaviour
                 _urunler[u] = Ekle(u == Urun.Reklamsiz ? _resimReklamsiz : SATIS.ElmasMi(u) ? _resimElmas : _resimCoin, 58 + paket * 12,
                     () => SATIS.Al(urun, () => Sonuc(true, _urunler[urun])), () => urun != Urun.Reklamsiz || !SATIS.Reklamsiz);
             }
+        foreach (var k in _urunler) k.Value.Etiket(SATIS.Avantaj(k.Key), SATIS.Tavsiye(k.Key));
         _ornek.gameObject.SetActive(false);
         _liste.sizeDelta = new Vector2(_liste.sizeDelta.x, _sira * ARALIK - 10);
     }

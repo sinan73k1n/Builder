@@ -97,7 +97,7 @@ public class GameManager : MonoBehaviour
 
     IEnumerator StartCor()
     {
-        _cubeLast.SetMaterial(NameOfCubeMaterial.Tugla); // ilk küp ve hazır kule stoktan gitmez
+        _cubeLast.SetMaterial(_chosenNameOfCubeMat); // ilk küp seçili bloktan, ama stoktan gitmez; hazır kule hep tuğla
         if (KYTYukseltme.BaslangicKati > 0) HazirBasla(KYTYukseltme.BaslangicKati);
         _rigiStructure.useGravity = true;
         _rigiStructure.isKinematic = false;

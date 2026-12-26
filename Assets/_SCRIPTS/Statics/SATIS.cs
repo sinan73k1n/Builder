@@ -12,14 +12,26 @@ public static class SATIS
     public static readonly string[] KIMLIK = { "no_ads", "coins_1", "coins_2", "coins_3", "coins_4", "diamonds_1", "diamonds_2", "diamonds_3", "diamonds_4" };
     static readonly int[] ADET = { 0, 500, 1500, 4000, 10000, 20, 60, 150, 400 };
     // Yalnız deneme ekranında görünür; gerçek fiyat oyuncunun para birimiyle Google Play'den gelir
-    static readonly string[] TEST_FIYAT = { "$2.99", "$0.99", "$1.99", "$3.99", "$7.99", "$0.99", "$1.99", "$3.99", "$7.99" };
+    static readonly decimal[] TEST_FIYAT = { 2.99m, 0.99m, 1.99m, 3.99m, 7.99m, 0.99m, 1.99m, 3.99m, 7.99m };
 
     public static bool Var => REKLAM.TestModu; // BAĞLANACAK: || mağaza bağlantısı hazır
 
     public static bool Reklamsiz => PlayerPrefs.GetInt(REKLAMSIZ, 0) == 1;
     public static bool ElmasMi(Urun u) => u >= Urun.Elmas1;
     public static int Adet(Urun u) => ADET[(int)u];
-    public static string Fiyat(Urun u) => TEST_FIYAT[(int)u]; // BAĞLANACAK: mağazadan gelen yerel fiyat
+    static decimal FiyatSayi(Urun u) => TEST_FIYAT[(int)u]; // BAĞLANACAK: mağazadan gelen yerel fiyatın sayısı
+    public static string Fiyat(Urun u) => "$" + FiyatSayi(u).ToString(System.Globalization.CultureInfo.InvariantCulture); // BAĞLANACAK: mağazadan gelen yerel fiyat yazısı
+
+    // Aynı paraya en küçük paketten yüzde kaç fazla verdiği. Fiyattan hesaplanır, elle yazılmaz: ekrandaki hep doğru kalır.
+    public static int Avantaj(Urun u)
+    {
+        if (u == Urun.Reklamsiz) return 0;
+        Urun kucuk = ElmasMi(u) ? Urun.Elmas1 : Urun.Coin1;
+        if (FiyatSayi(u) <= 0 || FiyatSayi(kucuk) <= 0) return 0;
+        return (int)((Adet(u) / FiyatSayi(u) / (Adet(kucuk) / FiyatSayi(kucuk)) - 1) * 100);
+    }
+    // Bizim önerimiz. Satış verisi olmadan "popüler" yazılmaz.
+    public static bool Tavsiye(Urun u) => u == Urun.Coin3 || u == Urun.Elmas3;
 
     // bitti: ürün verildikten sonra çağrılır (pencere kendini yeniler)
     public static void Al(Urun u, Action bitti)

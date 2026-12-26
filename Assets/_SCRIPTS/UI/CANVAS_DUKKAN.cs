@@ -8,7 +8,7 @@ public class CANVAS_DUKKAN : MonoBehaviour
 {
     [SerializeField] Button _btnGeri;
     [SerializeField] TMP_Text _txtCoin, _txtElmas;
-    [Header("Sekmeler: eşya, yükseltme, blok, banka")]
+    [Header("Sekmeler: eşya, yükseltme, blok, parlama, banka")]
     [SerializeField] Button[] _btnSekme;
     [SerializeField] GameObject[] _sayfa;
     [SerializeField] Color _renkSekme = new Color(0.36f, 0.4f, 0.62f), _renkSekmeAcik = new Color(1f, 0.68f, 0.2f);
@@ -30,7 +30,7 @@ public class CANVAS_DUKKAN : MonoBehaviour
     [SerializeField] TMP_Text _elmasIpucu;
     [SerializeField] Color _renkAlinir = Color.white, _renkYetmez = new Color(0.55f, 0.58f, 0.68f);
 
-    const int BANKA = 3;
+    const int BANKA = 4;
 
     private void Awake()
     {
