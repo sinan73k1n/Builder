@@ -74,6 +74,14 @@ public class CANVAS_UI :MonoBehaviour
 
     public void Gizle() { gameObject.SetActive(false); }
 
+    // Zaman durdurma: çubuk dolu ve buz mavisi durur
+    public void SetSureDondu()
+    {
+        if (!_imgSure) return;
+        SetSure(1);
+        _imgSure.color = new Color(0.55f, 0.9f, 1f);
+    }
+
     // oran: 1 = süre yeni başladı, 0 = doldu (çubuk görünmez)
     public void SetSure(float oran)
     {
@@ -121,13 +129,18 @@ public class CANVAS_UI :MonoBehaviour
         _coinKutu.SetActive(true);
         _txtCoin.text = "" + toplanan;
         Zipla(_txtCoin.transform, 0.35f);
+        Yazi(yazi, yer);
+    }
 
+    // Verilen yerden yükselip kaybolan yazı
+    public void Yazi(string yazi, Vector3 yer)
+    {
         Transform t = _txtCoinUcus.transform;
         t.DOKill();
         _txtCoinUcus.DOKill();
         Vector2 ekran = Camera.main.WorldToScreenPoint(yer);
         // Uzun yazı kenardan taşmasın
-        float pay = yazi.Length > 6 ? 0.28f : 0.06f;
+        float pay = yazi.Length > 6 ? 0.32f : 0.06f;
         ekran.x = Mathf.Clamp(ekran.x, Screen.width * pay, Screen.width * (1 - pay));
         t.position = ekran;
         _txtCoinUcus.text = yazi;

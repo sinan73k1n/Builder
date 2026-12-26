@@ -29,7 +29,7 @@ public class GameManager : MonoBehaviour
     Cube _cubeLast;
     List<Cube> _allCubesInScene = new List<Cube>();
     bool _showAnimOfCube = false;
-    bool _oyunBitti = false, _duraklatildi = false, _blokMenusuAcik = false;
+    bool _oyunBitti = false, _duraklatildi = false, _blokMenusuAcik = false, _zamanDurdu = false;
     float _gecenSure = 0;
 
     
@@ -46,6 +46,7 @@ public class GameManager : MonoBehaviour
     DENGE _denge;
     OGRETICI _ogretici;
     COIN _coin;
+    ENGELLER _engeller;
     int _yukseklikOdulu = 0, _blokMax = 1;
 
     Material _chosenMat;
@@ -61,6 +62,7 @@ public class GameManager : MonoBehaviour
         _denge = FindObjectOfType<DENGE>();
         _ogretici = FindObjectOfType<OGRETICI>();
         _coin = FindObjectOfType<COIN>();
+        _engeller = FindObjectOfType<ENGELLER>();
         _eskiEnYuksek = KYTGameFree.GetBestHeight();
         _eskiEnCokBlok = KYTGameFree.GetBestBlocks();
         _allCubesInScene.Add(_cubeLast);
@@ -150,6 +152,11 @@ public class GameManager : MonoBehaviour
             _canvasUI.SetSure(0);
             return;
         }
+        if (_zamanDurdu)
+        {
+            _canvasUI.SetSureDondu();
+            return;
+        }
         if (!_cubeLast.IsFaceWorked()) return;
         _gecenSure += Time.deltaTime;
         float sure = GetBlokSuresi();
@@ -170,6 +177,7 @@ public class GameManager : MonoBehaviour
     {
         if (_oyunBitti || !_cubeLast.IsFaceWorked()) return;
         _gecenSure = 0;
+        _zamanDurdu = false;
         _canvasUI.SetSure(1);
         if (_coin) _coin.BlokKonuyor(_cubeLast, _cubeLast.GetSelectedFace());
         _rigiStructure.useGravity = false;
@@ -258,7 +266,33 @@ public class GameManager : MonoBehaviour
         return kopan;
     }
 
+    // EŞYALAR — kullanılamadıysa false döner, eşya harcanmaz
+    public bool SonKupuPatlat()
+    {
+        if (_oyunBitti || _allCubesInScene.Count < 2) return false;
+        Vector3 yer = SonKupYeri;
+        SoundBox.instance.PlayOneShot(NamesOfSound.patlama);
+        STTitresim.Yikilis();
+        if (_engeller) _engeller.Patlat(yer, 2.6f);
+        if (_efektler) _efektler.Sac(yer, 24, new Color(1f, 0.6f, 0.15f), 0.6f, 1f);
+        foreach (var kup in KupKopar(1, Vector3.zero)) Destroy(kup.gameObject);
+        return true;
+    }
+
+    // Sıradaki küp konana kadar süre işlemez
+    public bool ZamaniDurdur()
+    {
+        if (_oyunBitti || _zamanDurdu || _allCubesInScene.Count < 2) return false;
+        _zamanDurdu = true;
+        SoundBox.instance.PlayOneShot(NamesOfSound.don);
+        if (_efektler) _efektler.Buz(SonKupYeri);
+        return true;
+    }
+
+    public void Yazi(string yazi) { _canvasUI.Yazi(yazi, SonKupYeri + Vector3.down * 6); }
+
     // PARAMETERS
+    public Transform Kule => _structure.transform;
     public bool OyunSuruyor => !_oyunBitti;
     public int Yukseklik => _heightMax;
     public int BlokSayisi => _allCubesInScene.Count;

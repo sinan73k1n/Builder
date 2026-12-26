@@ -49,6 +49,8 @@ public class EFEKTLER : MonoBehaviour
         if (sarsinti > 0) Sars(sarsinti, 0.35f);
     }
 
+    public void Buz(Vector3 yer) { TozCikar(yer, 24, new Color(0.6f, 0.92f, 1f), 0.7f); }
+
     public void KupKoptu(Vector3 yer)
     {
         TozCikar(yer, 12, TozRengi(GameManager.instantiate.GetChozenNameOfCubeMaterial()), 0.5f);

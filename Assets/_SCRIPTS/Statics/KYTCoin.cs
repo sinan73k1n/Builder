@@ -5,13 +5,29 @@ public static class KYTCoin
 {
     const string TOPLAM = "coin total";
 
+    // Coin sayısı değişince ekrandaki toplamlar kendini yeniler
+    public static event System.Action Degisti;
+
     public static int Toplam => PlayerPrefs.GetInt(TOPLAM, 0);
 
     public static void Ekle(int adet)
     {
         if (adet <= 0) return;
-        PlayerPrefs.SetInt(TOPLAM, Toplam + adet);
+        Yaz(Toplam + adet);
+    }
+
+    public static bool Harca(int adet)
+    {
+        if (Toplam < adet) return false;
+        Yaz(Toplam - adet);
+        return true;
+    }
+
+    static void Yaz(int v)
+    {
+        PlayerPrefs.SetInt(TOPLAM, v);
         PlayerPrefs.Save();
+        Degisti?.Invoke();
     }
 
     // Oyun sonu ödülü: her kat 1 coin, yükseldikçe kat başına biraz daha fazlası (10 → 12, 27 → 45, 50 → 112)

@@ -8,16 +8,15 @@ using TMPro;
 public class CANVAS_MAIN_MENU : MonoBehaviour
 {
     [SerializeField] float _delay = 0.3f;
-    [SerializeField] Button _btnFreeBuild, _btnSettigns, _btnExit;
-    [SerializeField] GameObject _canvasAyarlar;
+    [SerializeField] Button _btnFreeBuild, _btnSettigns, _btnExit, _btnDukkan;
+    [SerializeField] GameObject _canvasAyarlar, _canvasDukkan;
     [SerializeField] TMP_Text _txtEnIyi, _txtCoin;
     [SerializeField] GameObject _coinKutu;
 
     private void Awake()
     {
         ButtonHandles();
-        _coinKutu.SetActive(KYTCoin.Toplam > 0);
-        _txtCoin.text = "" + KYTCoin.Toplam;
+        CoinYaz();
         if (_txtEnIyi)
         {
             int yukseklik = KYTGameFree.GetBestHeight();
@@ -26,8 +25,22 @@ public class CANVAS_MAIN_MENU : MonoBehaviour
         }
     }
 
-    private void OnEnable() { GERI_TUSU.Ekle(this, () => StartCoroutine(GoToScene(Scenes.Quit))); }
-    private void OnDisable() { GERI_TUSU.Cikar(this); }
+    private void OnEnable()
+    {
+        GERI_TUSU.Ekle(this, () => StartCoroutine(GoToScene(Scenes.Quit)));
+        KYTCoin.Degisti += CoinYaz;
+    }
+    private void OnDisable()
+    {
+        GERI_TUSU.Cikar(this);
+        KYTCoin.Degisti -= CoinYaz;
+    }
+
+    void CoinYaz()
+    {
+        _coinKutu.SetActive(KYTCoin.Toplam > 0);
+        _txtCoin.text = "" + KYTCoin.Toplam;
+    }
 
     private void ButtonHandles()
     {
@@ -36,6 +49,11 @@ public class CANVAS_MAIN_MENU : MonoBehaviour
         {
             SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
             Instantiate(_canvasAyarlar);
+        });
+        _btnDukkan.onClick.AddListener(() =>
+        {
+            SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
+            Instantiate(_canvasDukkan);
         });
         _btnExit.onClick.AddListener(() => { StartCoroutine(GoToScene(Scenes.Quit)); });
     }

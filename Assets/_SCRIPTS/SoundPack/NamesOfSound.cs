@@ -9,5 +9,6 @@ public enum NamesOfSound
     uhultu,
     cameradistance,
     coin,
-    uyari, kus, pat, isin, lazer
+    uyari, kus, pat, isin, lazer,
+    don, radar
 }

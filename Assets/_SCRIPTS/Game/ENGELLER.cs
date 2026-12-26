@@ -48,6 +48,7 @@ public class ENGELLER : MonoBehaviour
     Camera _cam;
     EFEKTLER _efektler;
     COIN _coin;
+    RADAR _radar;
     Asama _asama = Asama.Bekle;
     Tur _tur;
     Vector3 _merkez;            // kulenin ucu, yumuşak takip
@@ -63,6 +64,7 @@ public class ENGELLER : MonoBehaviour
         _kamera = _cam.transform;
         _efektler = FindObjectOfType<EFEKTLER>();
         _coin = FindObjectOfType<COIN>();
+        _radar = FindObjectOfType<RADAR>();
         _sayac = _aralikEnAz * 0.5f;
         _govde.gameObject.SetActive(false);
         _patlama.gameObject.SetActive(false);
@@ -84,6 +86,7 @@ public class ENGELLER : MonoBehaviour
         }
         if (gm.OyunSuruyor) _merkez = Vector3.Lerp(_merkez, gm.SonKupYeri, 1 - Mathf.Exp(-8 * dt));
         _gecen += dt;
+        if (_carpacak && _radar && _radar.Acik) Saptir();
 
         switch (_asama)
         {
@@ -189,6 +192,21 @@ public class ENGELLER : MonoBehaviour
         }
     }
 
+    // Radar açık: yoldaki tehdit kulenin üstünden geçecek şekilde yön değiştirir
+    void Saptir()
+    {
+        if (_asama == Asama.Dusus || _asama == Asama.Gecis || _isinIsledi) return;
+        _carpacak = false;
+        if (_asama != Asama.Gelis || _tur.etki == Etki.Ufo || _tur.etki == Etki.Gemi) return;
+        // Bitiş noktası değişince olduğu yerden sıçramasın: başlangıç, şu anki yere uyacak kadar kaydırılır
+        float t = Mathf.Min(_gecen / _tur.sure, 0.97f);
+        float ty = _tur.dalis ? t : Mathf.SmoothStep(0, 1, t);
+        _varis = 0;
+        _sonY = _boy * 0.5f + 0.5f + SIYIRMA;
+        _basX = _yer.x / (1 - t);
+        _basY = (_yer.y - _sonY * ty) / (1 - ty);
+    }
+
     void Siyirdi(GameManager gm)
     {
         _asama = Asama.Gecis;
@@ -239,7 +257,7 @@ public class ENGELLER : MonoBehaviour
                 SoundBox.instance.PlayOneShot(NamesOfSound.patlama);
                 STTitresim.Yikilis();
                 if (_efektler) _efektler.Sac(uc, 40, new Color(1f, 0.35f, 0.25f), 0.8f, 2f);
-                PatlamaBaslat(uc);
+                Patlat(uc, _boy * 2f);
                 gm.KupKopar(_tur.kup, _kamera.right * _yon);
             }
         }
@@ -309,7 +327,7 @@ public class ENGELLER : MonoBehaviour
                 SoundBox.instance.PlayOneShot(NamesOfSound.patlama);
                 STTitresim.Yikilis();
                 if (_efektler) _efektler.Sac(temas, 40, new Color(1f, 0.55f, 0.12f), 0.8f, 2f);
-                PatlamaBaslat(temas);
+                Patlat(temas, _boy * 2f);
                 _donus = -_yon * 220;
                 break;
         }
@@ -361,12 +379,12 @@ public class ENGELLER : MonoBehaviour
         t.localScale = new Vector3(olcek * en, olcek, 1);
     }
 
-    void PatlamaBaslat(Vector3 yer)
+    public void Patlat(Vector3 yer, float boy)
     {
         _patlamaSayaci = 0;
         _patlama.gameObject.SetActive(true);
         _patlama.transform.position = yer - _kamera.forward * (ONE_AL + 0.3f);
-        _patlama.transform.localScale = Vector3.one * Mathf.Max(3f, _boy * 2f) / _patlamaKareleri[0].bounds.size.y;
+        _patlama.transform.localScale = Vector3.one * Mathf.Max(2.5f, boy) / _patlamaKareleri[0].bounds.size.y;
         PatlamaOynat(0);
     }
 
