@@ -23,12 +23,14 @@ public static class KYTGorev
         public int donem;
         public List<Gorev> gorevler = new List<Gorev>();
         public bool hepsiAlindi;
+        public int degisen; // bu dönem reklamla değiştirilen görev sayısı
         public bool HepsiBitti => gorevler.Count > 0 && gorevler.TrueForAll(g => g.Bitti);
     }
 
     static readonly string[] ANAHTAR = { "tasks daily", "tasks weekly" };
     const int ADET = 3, EN_AZ_BLOK = 10; // bundan kısa oyun "oynandı" sayılmaz
     const int HAFTALIK_ODUL = 150;
+    const int DEGISTIRME_SINIRI = 2; // her günde ve her haftada
     static readonly int[] HEPSI_ELMAS = { 1, 5 }, HEPSI_COIN = { 25, 125 };
     // Günlük özel blok görevi yalnız ucuz bloklardan çıkar: ödül, harcanan bloktan değerli olsun
     static readonly NameOfCubeMaterial[] UCUZ = { NameOfCubeMaterial.Agac2, NameOfCubeMaterial.Kutuk, NameOfCubeMaterial.Tas, NameOfCubeMaterial.Ytong };
@@ -61,6 +63,28 @@ public static class KYTGorev
 
     static List<Gorev> Sec(bool haftalik)
     {
+        var aday = Adaylar(haftalik);
+        while (aday.Count > ADET) aday.RemoveAt(Random.Range(0, aday.Count));
+        return aday;
+    }
+
+    // Reklamla görev değiştirme: yerine listede olmayan bir tür gelir. Bitmiş görev değişmez.
+    public static int DegistirmeKalan(bool haftalik) => DEGISTIRME_SINIRI - Getir(haftalik).degisen;
+    public static bool Degisebilir(bool haftalik, int no) => DegistirmeKalan(haftalik) > 0 && !Getir(haftalik).gorevler[no].Bitti;
+    public static bool Degistir(bool haftalik, int no)
+    {
+        if (!Degisebilir(haftalik, no)) return false;
+        Liste l = Getir(haftalik);
+        var aday = Adaylar(haftalik).FindAll(a => !l.gorevler.Exists(g => g.tur == a.tur));
+        if (aday.Count == 0) return false;
+        l.gorevler[no] = aday[Random.Range(0, aday.Count)];
+        l.degisen++;
+        Kaydet();
+        return true;
+    }
+
+    static List<Gorev> Adaylar(bool haftalik)
+    {
         int rekor = KYTGameFree.GetBestHeight();
         var aday = new List<Gorev>
         {
@@ -76,7 +100,6 @@ public static class KYTGorev
         if (!haftalik && bloklar.Length > 0)
             aday.Add(new Gorev { tur = (int)GorevTuru.OzelKoy, hedef = 20, odul = 30, blok = bloklar[Random.Range(0, bloklar.Length)].ToString() });
 
-        while (aday.Count > ADET) aday.RemoveAt(Random.Range(0, aday.Count));
         if (haftalik) foreach (var g in aday) g.odul = HAFTALIK_ODUL;
         return aday;
     }

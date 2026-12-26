@@ -8,7 +8,7 @@ public class CANVAS_DUKKAN : MonoBehaviour
 {
     [SerializeField] Button _btnGeri;
     [SerializeField] TMP_Text _txtCoin, _txtElmas;
-    [Header("Sekmeler: eşya, yükseltme, blok")]
+    [Header("Sekmeler: eşya, yükseltme, blok, banka")]
     [SerializeField] Button[] _btnSekme;
     [SerializeField] GameObject[] _sayfa;
     [SerializeField] Color _renkSekme = new Color(0.36f, 0.4f, 0.62f), _renkSekmeAcik = new Color(1f, 0.68f, 0.2f);
@@ -28,10 +28,9 @@ public class CANVAS_DUKKAN : MonoBehaviour
     [SerializeField] TMP_Text[] _txtKilit;
     [SerializeField] GameObject _elmasKutu;
     [SerializeField] TMP_Text _elmasIpucu;
-    [Header("Elmas bozdurma")]
-    [SerializeField] Button _btnBozdur;
-    [SerializeField] TMP_Text _txtBozdur;
     [SerializeField] Color _renkAlinir = Color.white, _renkYetmez = new Color(0.55f, 0.58f, 0.68f);
+
+    const int BANKA = 3;
 
     private void Awake()
     {
@@ -52,8 +51,6 @@ public class CANVAS_DUKKAN : MonoBehaviour
             });
         }
         for (int i = 0; i < _bloklar.Length; i++) _bloklar[i].Kur(KYTBlok.HEPSI[i], BlokAl, BlokSec);
-        _btnBozdur.onClick.AddListener(Bozdur);
-        _txtBozdur.text = KYTGunluk.BOZDUR_ELMAS + " DIAMONDS FOR " + KYTGunluk.BOZDUR_COIN + " COINS";
         _btnGeri.onClick.AddListener(Kapat);
         SandikOdul[] satir = { SandikOdul.Bomba, SandikOdul.Zaman, SandikOdul.Radar, SandikOdul.Toprak, SandikOdul.Blok };
         for (int i = 0; i < satir.Length; i++)
@@ -63,15 +60,25 @@ public class CANVAS_DUKKAN : MonoBehaviour
         }
         bool elmas = KYTSandik.Acik(SandikOdul.Elmas);
         _elmasKutu.SetActive(elmas);
-        _btnBozdur.gameObject.SetActive(elmas);
         if (!elmas) _elmasIpucu.text = "DIAMONDS: CHEST AT HEIGHT " + KYTSandik.Kat(SandikOdul.Elmas);
         if (!elmas) ((RectTransform)_txtCoin.transform.parent).anchoredPosition *= Vector2.up; // tek para: ortada dursun
+        SekmeleriDiz();
         SekmeAc(0);
         Yaz();
     }
 
-    private void OnEnable() { GERI_TUSU.Ekle(this, Kapat); }
-    private void OnDisable() { GERI_TUSU.Cikar(this); }
+    private void OnEnable()
+    {
+        GERI_TUSU.Ekle(this, Kapat);
+        KYTCoin.Degisti += Yaz;
+        KYTElmas.Degisti += Yaz;
+    }
+    private void OnDisable()
+    {
+        GERI_TUSU.Cikar(this);
+        KYTCoin.Degisti -= Yaz;
+        KYTElmas.Degisti -= Yaz;
+    }
 
     void Al(Esya e)
     {
@@ -120,12 +127,26 @@ public class CANVAS_DUKKAN : MonoBehaviour
         Zipla(alindi ? satir.Kup : !acik && KYTBlok.ElmasIster(ad) ? _txtElmas.transform : _txtCoin.transform);
     }
 
-    void Bozdur()
+    // Sekmeler görünen sayısına göre genişler
+    void SekmeleriDiz()
     {
-        bool oldu = KYTGunluk.Bozdur();
-        SoundBox.instance.PlayOneShot(oldu ? NamesOfSound.coin : NamesOfSound.fail);
-        Yaz();
-        Zipla(oldu ? _txtCoin.transform : _txtElmas.transform);
+        _btnSekme[BANKA].gameObject.SetActive(DUKKAN_BANKA.Var);
+        int adet = DUKKAN_BANKA.Var ? _btnSekme.Length : BANKA;
+        float en = (806f - (adet - 1) * 8) / adet;
+        for (int i = 0; i < adet; i++)
+        {
+            RectTransform t = (RectTransform)_btnSekme[i].transform;
+            t.sizeDelta = new Vector2(en, t.sizeDelta.y);
+            t.anchoredPosition = new Vector2((i - (adet - 1) / 2f) * (en + 8), t.anchoredPosition.y);
+        }
+    }
+
+    // Oyundan (devam teklifinden) açılınca yalnız banka görünür: blok ve yükseltme oyun sırasında satılmaz
+    public void YalnizBanka()
+    {
+        SekmeAc(BANKA);
+        foreach (var b in _btnSekme) b.gameObject.SetActive(false);
+        GetComponent<Canvas>().sortingOrder = 1100;
     }
 
     // Yükseltme bitince para simgesi gider, düğmede MAX yazar
@@ -163,7 +184,6 @@ public class CANVAS_DUKKAN : MonoBehaviour
         foreach (var y in _yukseltmeler) y.Yaz(_resimCoin, _resimElmas, _renkAlinir, _renkYetmez);
         for (int i = 0; i < _bloklar.Length; i++)
             _bloklar[i].Yaz(_resimCoin, _resimElmas, _renkAlinir, _renkYetmez);
-        _btnBozdur.image.color = KYTElmas.Toplam >= KYTGunluk.BOZDUR_ELMAS ? _renkAlinir : _renkYetmez;
         for (int i = 0; i < _btnAl.Length; i++)
         {
             Esya e = (Esya)i;

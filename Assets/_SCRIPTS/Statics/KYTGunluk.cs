@@ -9,8 +9,6 @@ public static class KYTGunluk
     public const int HEDIYE = 50, REKLAM_ODULU = 50, REKLAM_SINIRI = 5;
     // Tek yönlü: coinden elmas yapılabilse parayla satılacak elmasın anlamı kalmazdı
     public const int BOZDUR_ELMAS = 5, BOZDUR_COIN = 125;
-    // Reklam eklenince true olur; o zamana kadar oyuncu reklamla ilgili hiçbir şey görmez
-    public static readonly bool ReklamVar = false;
 
     // Telefonun yerel takvimine göre gün numarası
     public static int Bugun => (int)(DateTime.Now.Date - new DateTime(2020, 1, 1)).TotalDays;
@@ -30,7 +28,7 @@ public static class KYTGunluk
     }
 
     public static int ReklamKalan => REKLAM_SINIRI - (Yenilendi(PlayerPrefs.GetInt(REKLAM_GUNU, 0), Bugun) ? 0 : PlayerPrefs.GetInt(REKLAM_SAYISI, 0));
-    // Reklam eklenince: ödül onaylanınca çağrılır
+    // Reklam izlendikten sonra (REKLAM.Izlet) çağrılır
     public static bool ReklamOdulu()
     {
         int kalan = ReklamKalan;

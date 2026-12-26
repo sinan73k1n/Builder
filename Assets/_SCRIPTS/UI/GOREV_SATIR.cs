@@ -11,8 +11,17 @@ public class GOREV_SATIR : MonoBehaviour
     [SerializeField] Button _btn;
     [SerializeField] Image _imgPara;
     [SerializeField] GameObject _tamam, _cerceve;
+    [Tooltip("Reklamla başka görev; hediye ve hepsi satırında gizli")]
+    [SerializeField] Button _btnDegistir;
 
-    public void Kur(Action al) { _btn.onClick.AddListener(() => al()); }
+    public void Kur(Action al, Action degistir = null)
+    {
+        _btn.onClick.AddListener(() => al());
+        _btnDegistir.gameObject.SetActive(false);
+        if (degistir != null) _btnDegistir.onClick.AddListener(() => degistir());
+    }
+
+    public void DegistirGoster(bool v) { _btnDegistir.gameObject.SetActive(v); }
 
     public void Yaz(string ad, string ilerleme, float oran, Sprite para, int odul, bool hazir, bool alindi, Color renkHazir, Color renkBekler)
     {

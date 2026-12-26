@@ -13,9 +13,10 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
     [SerializeField] TMP_Text _txtCoinKazanc, _txtCoinToplam;
     [SerializeField] GameObject _elmasKutu;
     [SerializeField] TMP_Text _txtElmasKazanc, _txtSandik, _txtGorev;
-    [Tooltip("Reklamla ikiye katla: reklam gelene kadar prefab'da gizli")]
+    [Tooltip("Reklamla ikiye katla: reklam varsa ve coin kazanıldıysa açılır")]
     [SerializeField] Button _btnX2;
     int _coinKazanc;
+    bool _katlandi;
 
     private void Awake()
     {
@@ -29,7 +30,7 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
             StartCoroutine(GoToScene(Scenes.MainMenu));
 
         });
-        _btnX2.onClick.AddListener(CoinIkiyeKatla);
+        _btnX2.onClick.AddListener(() => REKLAM.Izlet(CoinIkiyeKatla));
 
     }
 
@@ -66,6 +67,7 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
     public void SetCoin(int toplanan, int yukseklikOdulu)
     {
         _coinKazanc = toplanan + yukseklikOdulu;
+        _btnX2.gameObject.SetActive(REKLAM.Var && _coinKazanc > 0);
         CoinYaz(0);
     }
 
@@ -77,9 +79,16 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
         if (kazanilan > 0) _elmasKutu.transform.DOPunchScale(Vector3.one * 0.35f, 0.6f, 5, 0.5f).SetDelay(0.7f).SetUpdate(true).SetLink(gameObject);
     }
 
-    // Reklam eklenince: önce reklam izletilir, ödül onaylanınca burası çağrılır
+    // Pencere reklam sırasında kapansa da coin verilir; ikinci kez verilmez
     void CoinIkiyeKatla()
     {
+        if (_katlandi) return;
+        _katlandi = true;
+        if (!this)
+        {
+            KYTCoin.Ekle(_coinKazanc);
+            return;
+        }
         _btnX2.gameObject.SetActive(false);
         KYTCoin.Ekle(_coinKazanc);
         int onceki = _coinKazanc;
