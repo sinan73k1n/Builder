@@ -232,11 +232,12 @@ public class GameManager : MonoBehaviour
 
     // Gökyüzü engeli çarptı: son konan küpler kopar, bir önceki küp yeniden son küp olur.
     // Küpler iç içe olduğu için yalnız uçtan alınır; ortadan alınsa üstündekilerin hepsi giderdi.
-    public void KupKopar(int adet, Vector3 itme)
+    public List<Cube> KupKopar(int adet, Vector3 itme)
     {
-        if (_oyunBitti) return;
+        var kopan = new List<Cube>();
+        if (_oyunBitti) return kopan;
         adet = Mathf.Min(adet, _allCubesInScene.Count - 1);
-        if (adet <= 0) return;
+        if (adet <= 0) return kopan;
         // Coin ve parlama son küpün çocuğudur; onunla birlikte yok olmasın
         if (_coin) _coin.Iptal();
         if (_efektler) _efektler.KupKoptu(_cubeLast.transform.position);
@@ -244,6 +245,7 @@ public class GameManager : MonoBehaviour
         {
             Cube kup = _allCubesInScene[_allCubesInScene.Count - 1];
             _allCubesInScene.RemoveAt(_allCubesInScene.Count - 1);
+            kopan.Add(kup);
             kup.Kop(itme * UnityEngine.Random.Range(3f, 5f) + Vector3.up * UnityEngine.Random.Range(1f, 3f));
         }
         _cubeLast = _allCubesInScene[_allCubesInScene.Count - 1];
@@ -253,6 +255,7 @@ public class GameManager : MonoBehaviour
         _counterAnimChange = GetSpeedAnimChange() - 0.4f;
         _showAnimOfCube = true;
         if (!_oyunBitti) UpdateScore();
+        return kopan;
     }
 
     // PARAMETERS

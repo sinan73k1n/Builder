@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 
@@ -6,8 +7,9 @@ using TMPro;
 // Mikro sistem: sahneden silinirse oyun aynen çalışır, yalnız gökyüzü tehlikesiz olur.
 public class ENGELLER : MonoBehaviour
 {
-    // Kus: kendisi düşer · Balon: patlar, söner · Ucak: infilak eder, dumanla düşer
-    public enum Etki { Kus, Balon, Ucak }
+    // Kus: kendisi düşer · Balon: patlar, söner · Ucak: infilak eder, dumanla düşer · Uydu: takla atar
+    // Goktasi: alevli infilak, kendisi yok olur · Ufo: tepede durur, küpleri ışınla çeker · Gemi: yanda durur, lazer atar
+    public enum Etki { Kus, Balon, Ucak, Uydu, Goktasi, Ufo, Gemi }
 
     [System.Serializable]
     public class Tur
@@ -18,23 +20,27 @@ public class ENGELLER : MonoBehaviour
         [Tooltip("Hangi yükseklikler arasında gelir")] public int enAz = 0, enCok = 9999;
         [Tooltip("Ekran genişliğine göre boyu")] [Range(0.02f, 0.5f)] public float boy = 0.1f;
         [Tooltip("Ekran dışından kuleye varış (sn)")] [Range(0.5f, 6f)] public float sure = 2.2f;
+        [Tooltip("Geliş yüksekliği, kendi boyunun katı; eksi = aşağıdan")] public float gelisAz = 0.3f, gelisCok = 1f;
+        [Tooltip("Düz çizgide, burnu gittiği yöne dönük (roket, göktaşı)")] public bool dalis = false;
         [Range(0f, 1f)] public float carpmaSansi = 0.4f;
         [Tooltip("Çarpınca götürdüğü küp")] public int kup = 0;
         [Tooltip("Sıyırıp geçince verdiği coin; 0 = zararsız, uyarı da çıkmaz")] public int odul = 0;
     }
 
-    enum Asama { Bekle, Uyari, Gelis, Gecis, Dusus }
+    enum Asama { Bekle, Uyari, Gelis, Isin, Gecis, Dusus }
 
     const float KARE_SURESI = 0.14f, PATLAMA_KARESI = 0.07f;
     const float ONE_AL = 1.2f;      // kulenin önünden geçsin
     const float SIYIRMA = 0.9f;     // kulenin ucuyla arada kalan boşluk (küp)
+    const float UFO_YUKSEKLIK = 2.6f, ISIN_BASI = 0.4f;
     const int KALAN_EN_AZ = 3;      // bundan küçük kuleye dokunulmaz
 
     [SerializeField] Tur[] _turler;
     [Tooltip("İki tehdit arası bekleme (sn)")]
     [SerializeField] [Range(1f, 60f)] float _aralikEnAz = 9f, _aralikEnCok = 16f;
     [SerializeField] [Range(0f, 3f)] float _uyariSuresi = 1.1f;
-    [SerializeField] SpriteRenderer _govde, _patlama;
+    [SerializeField] SpriteRenderer _govde, _patlama, _isin;
+    [SerializeField] Sprite _resimIsin, _resimLazer;
     [SerializeField] Sprite[] _patlamaKareleri;
     [SerializeField] TMP_Text _txtUyari;
 
@@ -46,9 +52,10 @@ public class ENGELLER : MonoBehaviour
     Tur _tur;
     Vector3 _merkez;            // kulenin ucu, yumuşak takip
     Vector2 _yer, _hiz;         // merkeze göre, ekran düzleminde
-    float _sayac, _gecen, _basX, _basY, _sonY, _boy, _aci, _donus, _duman, _patlamaSayaci = -1;
+    float _sayac, _gecen, _basX, _basY, _sonY, _varis, _boy, _aci, _donus, _duman, _patlamaSayaci = -1;
     int _yon, _kare;
-    bool _carpacak;
+    bool _carpacak, _isinBasladi, _isinIsledi;
+    readonly List<Cube> _cekilen = new List<Cube>();
 
     private void Awake()
     {
@@ -59,6 +66,7 @@ public class ENGELLER : MonoBehaviour
         _sayac = _aralikEnAz * 0.5f;
         _govde.gameObject.SetActive(false);
         _patlama.gameObject.SetActive(false);
+        _isin.gameObject.SetActive(false);
         _txtUyari.gameObject.SetActive(false);
     }
 
@@ -82,9 +90,11 @@ public class ENGELLER : MonoBehaviour
             case Asama.Bekle: Bekle(gm, dt); break;
             case Asama.Uyari: Uyar(); break;
             case Asama.Gelis: Gelis(gm); break;
+            case Asama.Isin: Isin(gm); break;
             case Asama.Gecis: _yer += _hiz * dt; if (Mathf.Abs(_yer.x) > Mathf.Abs(_basX)) Bitir(); break;
             case Asama.Dusus: Dusus(dt); break;
         }
+        Cek(dt);
         if (_asama >= Asama.Gelis) Ciz();
     }
 
@@ -104,7 +114,8 @@ public class ENGELLER : MonoBehaviour
     {
         _tur = tur;
         _carpacak = carpacak;
-        _yon = Random.value < 0.5f ? -1 : 1;
+        // Gemi yanda bekler; sağda blok düğmesinin arkasında kalırdı → hep soldan gelir
+        _yon = tur.etki == Etki.Gemi || Random.value < 0.5f ? 1 : -1;
         _merkez = GameManager.instantiate.SonKupYeri;
         _gecen = 0;
         if (tur.odul > 0)
@@ -132,14 +143,18 @@ public class ENGELLER : MonoBehaviour
         float derinlik = Vector3.Dot(_merkez - _kamera.position, _kamera.forward) - ONE_AL;
         float genislik = 2 * derinlik * Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * _cam.aspect;
         _boy = genislik * _tur.boy;
+        _govde.sprite = _tur.kareler[0];
         _basX = -_yon * (genislik * 0.62f + _boy);
-        _basY = Random.Range(0.3f, 1f) * (_boy + 1);
+        _basY = Random.Range(_tur.gelisAz, _tur.gelisCok) * (_boy + 1);
         _sonY = _carpacak ? 0 : _boy * 0.5f + 0.5f + SIYIRMA;
+        _varis = _carpacak ? -_yon * (YariEn * 0.8f + 0.5f) : 0;
+        if (_tur.etki == Etki.Ufo) { _varis = 0; _sonY = _boy * 0.5f + UFO_YUKSEKLIK; }
+        if (_tur.etki == Etki.Gemi) { _varis = -_yon * (genislik * 0.2f + YariEn); _sonY = _boy * 0.25f; }
         _yer = new Vector2(_basX, _basY);
+        _isinBasladi = _isinIsledi = false;
         _aci = _donus = 0;
         _kare = 0;
         _gecen = 0;
-        _govde.sprite = _tur.kareler[0];
         _govde.color = Color.white;
         _govde.flipX = _yon < 0;
         _govde.gameObject.SetActive(true);
@@ -149,18 +164,120 @@ public class ENGELLER : MonoBehaviour
     void Gelis(GameManager gm)
     {
         float t = _gecen / _tur.sure;
-        // Burnu küpe değdiği an çarpmış sayılır
-        float varis = _carpacak ? -_yon * (_boy * 0.5f * _govde.sprite.bounds.size.x / _govde.sprite.bounds.size.y * 0.8f + 0.5f) : 0;
-        _yer = new Vector2(Mathf.Lerp(_basX, varis, t), Mathf.Lerp(_basY, _sonY, Mathf.SmoothStep(0, 1, t)));
-        if (_tur.kareler.Length > 1) _govde.sprite = _tur.kareler[(int)(_gecen / KARE_SURESI) % _tur.kareler.Length];
+        bool durur = _tur.etki == Etki.Ufo || _tur.etki == Etki.Gemi;
+        Vector2 onceki = _yer;
+        // _varis: burnunun küpe değdiği (duran türlerde bekleyeceği) yer
+        _yer = new Vector2(Mathf.Lerp(_basX, _varis, durur ? 1 - (1 - t) * (1 - t) : t), Mathf.Lerp(_basY, _sonY, _tur.dalis ? t : Mathf.SmoothStep(0, 1, t)));
+        if (_tur.dalis)
+        {
+            Vector2 yon = (_yer - onceki) * _yon;
+            if (yon.sqrMagnitude > 0) _aci = Mathf.Atan2(yon.y, yon.x) * Mathf.Rad2Deg;
+            Iz(_tur.etki == Etki.Goktasi ? new Color(1f, 0.6f, 0.15f) : new Color(0.75f, 0.75f, 0.8f));
+        }
+        if (_tur.etki == Etki.Uydu) _aci += _yon * 40 * Time.deltaTime;
         if (t < 1) return;
-        if (_carpacak) Carp(gm);
+        if (durur)
+        {
+            _asama = Asama.Isin;
+            _gecen = 0;
+        }
+        else if (_carpacak) Carp(gm);
         else
         {
-            _hiz = new Vector2(-_basX / _tur.sure, 0);
-            _asama = Asama.Gecis;
-            // Yazı geçen şeyin ve kulenin ucunun altında çıkar, sıradaki küpü kapatmaz
-            if (_tur.odul > 0 && _coin) _coin.Kazan(_tur.odul, gm.SonKupYeri - _kamera.up * Mathf.Max(3f, _boy * 1.8f), "NEAR MISS!\n");
+            _hiz = new Vector2(-_basX, _tur.dalis ? _sonY - _basY : 0) / _tur.sure;
+            Siyirdi(gm);
+        }
+    }
+
+    void Siyirdi(GameManager gm)
+    {
+        _asama = Asama.Gecis;
+        // Yazı geçen şeyin ve kulenin ucunun altında çıkar, sıradaki küpü kapatmaz
+        if (_tur.odul > 0 && _coin) _coin.Kazan(_tur.odul, gm.SonKupYeri - _kamera.up * Mathf.Max(3f, _boy * 1.8f), "NEAR MISS!\n");
+    }
+
+    // Ufo tepede, gemi yanda durur; ne olacağı ancak ışın açılınca belli olur
+    void Isin(GameManager gm)
+    {
+        bool ufo = _tur.etki == Etki.Ufo;
+        float sure = ufo ? (_carpacak ? 1.1f : 0.5f) : 0.28f;
+        if (_gecen < ISIN_BASI) return;
+        float g = _gecen - ISIN_BASI;
+        if (!_isinBasladi)
+        {
+            _isinBasladi = true;
+            _isin.sprite = ufo ? _resimIsin : _resimLazer;
+            _isin.gameObject.SetActive(true);
+            SoundBox.instance.PlayOneShot(ufo ? NamesOfSound.isin : NamesOfSound.lazer);
+        }
+        if (ufo) IsinCiz(_yer + Vector2.down * _boy * 0.3f, Vector2.down * 0.5f, 2.2f);
+        else
+        {
+            // Iskalayan lazer ucun üstünden ekranın dışına gider
+            Vector2 burun = _yer + new Vector2(_yon * YariEn, 0);
+            Vector2 hedef = _carpacak ? Vector2.zero : new Vector2(0, 0.5f + SIYIRMA);
+            if (!_carpacak) hedef += (hedef - burun) * 4;
+            IsinCiz(burun, hedef, Mathf.Max(0.35f, _boy * 0.12f));
+        }
+        // Bozulan ışın titrer: bu sefer çekemeyecek
+        _isin.color = new Color(1, 1, 1, ufo && !_carpacak && Mathf.Repeat(g, 0.12f) < 0.06f ? 0.15f : 1);
+
+        if (_carpacak && !_isinIsledi && g >= (ufo ? 0.25f : 0.05f))
+        {
+            _isinIsledi = true;
+            Vector3 uc = gm.SonKupYeri;
+            if (ufo)
+            {
+                foreach (var kup in gm.KupKopar(_tur.kup, Vector3.zero))
+                {
+                    kup.GetComponent<Rigidbody>().isKinematic = true;
+                    _cekilen.Add(kup);
+                }
+            }
+            else
+            {
+                SoundBox.instance.PlayOneShot(NamesOfSound.patlama);
+                STTitresim.Yikilis();
+                if (_efektler) _efektler.Sac(uc, 40, new Color(1f, 0.35f, 0.25f), 0.8f, 2f);
+                PatlamaBaslat(uc);
+                gm.KupKopar(_tur.kup, _kamera.right * _yon);
+            }
+        }
+        if (g < sure) return;
+        _isin.gameObject.SetActive(false);
+        _hiz = new Vector2(_yon * Mathf.Abs(_basX) * 0.8f, Mathf.Abs(_basX) * 0.45f);
+        if (_carpacak) _asama = Asama.Gecis;
+        else Siyirdi(gm);
+    }
+
+    void IsinCiz(Vector2 bas, Vector2 son, float kalinlik)
+    {
+        Transform t = _isin.transform;
+        Vector2 fark = son - bas;
+        Vector2 boyut = _isin.sprite.bounds.size;
+        t.position = Dunya((bas + son) / 2) + _kamera.forward * 0.1f;
+        bool lazer = _isin.sprite == _resimLazer; // lazer resmi yatay, ışın resmi aşağı bakar
+        t.rotation = _kamera.rotation * Quaternion.Euler(0, 0, Mathf.Atan2(fark.y, fark.x) * Mathf.Rad2Deg + (lazer ? 0 : 90));
+        t.localScale = lazer
+            ? new Vector3(fark.magnitude / boyut.x, kalinlik / boyut.y, 1)
+            : new Vector3(kalinlik / boyut.x, fark.magnitude / boyut.y, 1);
+    }
+
+    // Işına yakalanan küpler dönerek küçülür, UFO'nun içine girer
+    void Cek(float dt)
+    {
+        for (int i = _cekilen.Count - 1; i >= 0; i--)
+        {
+            Cube kup = _cekilen[i];
+            if (!kup) { _cekilen.RemoveAt(i); continue; }
+            Transform t = kup.transform;
+            Vector3 hedef = Dunya(_yer);
+            t.position = Vector3.MoveTowards(t.position, hedef, (3 + UFO_YUKSEKLIK + _boy) * dt * 1.1f);
+            t.Rotate(200 * dt, 260 * dt, 0);
+            t.localScale = Vector3.one * Mathf.Clamp(Vector3.Distance(t.position, hedef) / 2.5f, 0.15f, 1);
+            if (Vector3.Distance(t.position, hedef) > 0.2f) continue;
+            Destroy(kup.gameObject);
+            _cekilen.RemoveAt(i);
         }
     }
 
@@ -181,6 +298,13 @@ public class ENGELLER : MonoBehaviour
                 if (_efektler) _efektler.Sac(temas, 26, new Color(0.9f, 0.25f, 0.22f), 0.6f, 0.8f);
                 _donus = _yon * 160;
                 break;
+            case Etki.Uydu:
+                SoundBox.instance.PlayOneShot(NamesOfSound.pat);
+                STTitresim.Yerlesme();
+                if (_efektler) _efektler.Sac(temas, 24, new Color(0.35f, 0.62f, 0.95f), 0.6f, 1f);
+                _donus = -_yon * 320;
+                break;
+            case Etki.Goktasi:
             case Etki.Ucak:
                 SoundBox.instance.PlayOneShot(NamesOfSound.patlama);
                 STTitresim.Yikilis();
@@ -198,22 +322,38 @@ public class ENGELLER : MonoBehaviour
     {
         // Hız ve yerçekimi cismin boyuna göre: kamera uzaklaşınca da aynı hızda düşüyor görünür
         float olcek = Mathf.Max(1, _boy);
+        if (_tur.etki == Etki.Goktasi)
+        {
+            // Göktaşı parçalanıp yok olur, düşen bir şey kalmaz
+            _govde.color = Color.clear;
+            if (_gecen > 1) Bitir();
+            return;
+        }
         _hiz.y -= 5f * dt;
         _yer += _hiz * olcek * dt;
         _aci += _donus * dt;
-        if (_tur.etki == Etki.Ucak && _efektler && (_duman -= dt) <= 0)
-        {
-            _duman = 0.05f;
-            _efektler.Sac(_govde.transform.position, 2, new Color(0.3f, 0.3f, 0.34f), 0.2f * olcek, 0);
-        }
+        if (_tur.etki == Etki.Ucak) Iz(new Color(0.3f, 0.3f, 0.34f));
         _govde.color = new Color(1, 1, 1, Mathf.Clamp01((2.4f - _gecen) * 2));
         if (_gecen > 2.4f) Bitir();
     }
 
+    void Iz(Color renk)
+    {
+        if (!_efektler || (_duman -= Time.deltaTime) > 0) return;
+        _duman = 0.05f;
+        _efektler.Sac(_govde.transform.position, 2, renk, 0.2f * Mathf.Max(1, _boy), 0);
+    }
+
+    // Gövdenin ortasından burnuna
+    float YariEn => _boy * 0.5f * _govde.sprite.bounds.size.x / _govde.sprite.bounds.size.y;
+    // Merkeze göre ekran düzlemindeki yerin dünyadaki karşılığı
+    Vector3 Dunya(Vector2 yer) => _merkez + _kamera.right * yer.x + _kamera.up * yer.y - _kamera.forward * ONE_AL;
+
     void Ciz()
     {
+        if (_tur.kareler.Length > 1 && _asama != Asama.Dusus) _govde.sprite = _tur.kareler[(int)(Time.time / KARE_SURESI) % _tur.kareler.Length];
         Transform t = _govde.transform;
-        t.position = _merkez + _kamera.right * _yer.x + _kamera.up * _yer.y - _kamera.forward * ONE_AL;
+        t.position = Dunya(_yer);
         t.rotation = _kamera.rotation * Quaternion.Euler(0, 0, _aci);
         float olcek = _boy / _govde.sprite.bounds.size.y;
         // Patlayan balon büzülür
@@ -251,5 +391,8 @@ public class ENGELLER : MonoBehaviour
         _sayac = Random.Range(_aralikEnAz, _aralikEnCok);
         _govde.gameObject.SetActive(false);
         _txtUyari.gameObject.SetActive(false);
+        _isin.gameObject.SetActive(false);
+        foreach (var kup in _cekilen) if (kup) Destroy(kup.gameObject);
+        _cekilen.Clear();
     }
 }
