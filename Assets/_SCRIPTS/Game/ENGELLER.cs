@@ -11,7 +11,8 @@ public class ENGELLER : MonoBehaviour
     // Goktasi: alevli infilak, kendisi yok olur · Ufo: tepede durur, küpleri ışınla çeker · Gemi: yanda durur, lazer atar
     // Asteroit: arka arkaya birkaç kaya, her birinin sonu ayrı · Firtina: çarpmaz, birkaç saniye görüşü örter
     // Filo: üç UFO yan yana durur, ışık aralarında dolaşır; yalnız ortadakinin ışını kuleye gelir
-    // KaraDelik: kulenin ucuna yaklaşır, ters yana konan her küp onu geri iter; ulaşırsa uçtaki küpleri yutar
+    // KaraDelik: hiç durmadan bir yandan öbürüne ağır ağır geçer; ters yana konan küpler onu yükseltir,
+    // yeterince yükselmediyse kulenin üstünden geçerken uçtaki küpleri yutar
     public enum Etki { Kus, Balon, Ucak, Uydu, Goktasi, Ufo, Gemi, Asteroit, Firtina, Filo, KaraDelik }
 
     [System.Serializable]
@@ -36,8 +37,8 @@ public class ENGELLER : MonoBehaviour
     const float FIRTINA_SURESI = 6f, SALVO_ARASI = 0.25f;
     const float FILO_SECIM = 1.7f, FILO_ARALIK = 0.27f; // sn · ekran genişliğine göre
     const int FILO_ADIM = 12; // 3'ün katı: ışık son adımda seçilen UFO'da durur
-    // Hiç karşı konmazsa kaç saniyede ulaşır, ne kadar sürer; ters yana ve kendine doğru konan küpün etkisi (yolun payı)
-    const float DELIK_VARIS = 6.5f, DELIK_SURESI = 10f, DELIK_ITME = 0.3f, DELIK_CEKME = 0.15f;
+    // Ekrana girişten kulenin ucuna varışı (sn) · ters yana ve kendine doğru konan küpün etkisi: 1 olunca üstten geçer
+    const float DELIK_VARIS = 7f, DELIK_ITME = 0.5f, DELIK_CEKME = 0.25f;
 
     enum Asama { Bekle, Uyari, Ara, Firtina, Gelis, Delik, Isin, Gecis, Dusus }
 
@@ -77,7 +78,10 @@ public class ENGELLER : MonoBehaviour
     readonly SpriteRenderer[] _es = new SpriteRenderer[2]; // filonun yandaki iki UFO'su
     float _aralik; // filoda UFO'ların arası
     int _atan;     // ışını atan: -1 sol, 0 orta, 1 sağ
-    float _yol;    // kara deliğin aldığı yol: 0 uzakta, 1 kulede
+    float _yol;    // kara deliğin yükselmesi: 0 kulenin ucundan geçer, 1 üstünden
+    float _delikEgim, _delikYuk; // çizginin eğimi (0 yatay) · kulenin ucundan ne kadar yukarıdan geçeceği
+    bool _delikGecti;
+    Vector3 _delikMerkez;
     int _delikBlok;
     Vector3 _delikUc;
     int _kalan; // salvoda sırası gelmemiş kaya
@@ -137,12 +141,11 @@ public class ENGELLER : MonoBehaviour
             case Asama.Gelis: Gelis(gm); break;
             case Asama.Delik: Delik(gm, dt); break;
             case Asama.Isin: Isin(gm); break;
-            // Kara delik yuttuklarını bitirmeden gitmez
-            case Asama.Gecis: if (_tur.etki != Etki.KaraDelik || _cekilen.Count == 0) _yer += _hiz * dt; if (_tur.etki == Etki.Asteroit) _aci -= _yon * ASTEROIT_DONUS * dt; if (Mathf.Abs(_yer.x) > Mathf.Abs(_basX)) Bitir(); break;
+            case Asama.Gecis: _yer += _hiz * dt; if (_tur.etki == Etki.Asteroit) _aci -= _yon * ASTEROIT_DONUS * dt; if (Mathf.Abs(_yer.x) > Mathf.Abs(_basX)) Bitir(); break;
             case Asama.Dusus: Dusus(dt); break;
         }
         Cek(dt);
-        if (_asama >= Asama.Gelis && _tur.etki == Etki.KaraDelik) _aci -= 110 * dt;
+        if (_asama >= Asama.Gelis && _tur.etki == Etki.KaraDelik) _aci -= 40 * dt;
         if (_asama >= Asama.Gelis) Ciz();
     }
 
@@ -218,7 +221,6 @@ public class ENGELLER : MonoBehaviour
         if (UfoMu) { _varis = 0; _sonY = _boy * 0.5f + UFO_YUKSEKLIK; }
         _aralik = _tur.etki == Etki.Filo ? genislik * FILO_ARALIK : 0;
         _basX -= _yon * _aralik; // öndeki UFO da ekranın dışından gelsin
-        if (_tur.etki == Etki.KaraDelik) { _varis = -_yon * genislik * 0.36f; _sonY = 0; _yol = 0; }
         if (_tur.etki == Etki.Gemi) { _varis = -_yon * (genislik * 0.2f + YariEn); _sonY = _boy * 0.25f; }
         _yer = new Vector2(_basX, _basY);
         _isinBasladi = _isinIsledi = false;
@@ -237,12 +239,26 @@ public class ENGELLER : MonoBehaviour
             _es[i].color = Color.white;
         }
         _asama = Asama.Gelis;
+        if (_tur.etki != Etki.KaraDelik) return;
+        GameManager gm = GameManager.instantiate;
+        _asama = Asama.Delik;
+        // Her seferinde başka bir yönden: yatay, çapraz yukarıdan ya da aşağıdan
+        _delikEgim = Random.Range(-1.3f, 1.3f);
+        _delikYuk = 0;
+        _yer = new Vector2(_basX, _delikEgim * _basX);
+        _yol = 0;
+        _delikGecti = false;
+        _delikBlok = gm.BlokSayisi;
+        _delikUc = gm.SonKupYeri;
+        _delikMerkez = _merkez;
+        SoundBox.instance.PlayOneShot(NamesOfSound.karadelik);
+        gm.Yazi("BLACK HOLE!\nBUILD AWAY");
     }
 
     void Gelis(GameManager gm)
     {
         float t = _gecen / _tur.sure;
-        bool durur = UfoMu || _tur.etki == Etki.Gemi || _tur.etki == Etki.KaraDelik;
+        bool durur = UfoMu || _tur.etki == Etki.Gemi;
         Vector2 onceki = _yer;
         // _varis: burnunun küpe değdiği (duran türlerde bekleyeceği) yer
         _yer = new Vector2(Mathf.Lerp(_basX, _varis, durur ? 1 - (1 - t) * (1 - t) : t), Mathf.Lerp(_basY, _sonY, _tur.dalis ? t : Mathf.SmoothStep(0, 1, t)));
@@ -257,14 +273,9 @@ public class ENGELLER : MonoBehaviour
         if (t < 1) return;
         if (durur)
         {
-            _asama = _tur.etki == Etki.KaraDelik ? Asama.Delik : Asama.Isin;
+            _asama = Asama.Isin;
             _gecen = 0;
             _atan = _tur.etki != Etki.Filo || _carpacak ? 0 : YandakiUfo();
-            if (_asama != Asama.Delik) return;
-            _delikBlok = gm.BlokSayisi;
-            _delikUc = gm.SonKupYeri;
-            SoundBox.instance.PlayOneShot(NamesOfSound.uhultu);
-            gm.Yazi("BLACK HOLE!\nBUILD AWAY");
         }
         else if (_carpacak) Carp(gm);
         else
@@ -409,46 +420,56 @@ public class ENGELLER : MonoBehaviour
 
     void Delik(GameManager gm, float dt)
     {
+        _yer.x -= _basX / DELIK_VARIS * dt; // hep aynı hız: durmaz, dönmez
+        if (_delikGecti)
+        {
+            // Kulenin boyu değişse de kendi yolunda kalır
+            _yer.y -= _delikEgim * _basX / DELIK_VARIS * dt + Vector3.Dot(_merkez - _delikMerkez, _kamera.up);
+            _delikMerkez = _merkez;
+            if (Mathf.Abs(_yer.x) > Mathf.Abs(_basX)) Bitir();
+            return;
+        }
+        _delikMerkez = _merkez;
         Vector3 cekis = -_kamera.right * _yon; // kuleden deliğe
-        if (gm.BlokSayisi > _delikBlok)
+        if (gm.BlokSayisi > _delikBlok && _yol < 1)
         {
             float yana = Vector3.Dot(gm.SonKupYeri - _delikUc, cekis);
             if (yana < -0.3f)
             {
-                _yol -= DELIK_ITME;
-                gm.Yazi("PUSHED BACK!");
+                _yol += DELIK_ITME;
+                gm.Yazi(_yol >= 1 ? "SAFE!" : "PUSHED AWAY!");
             }
-            else if (yana > 0.3f) _yol += DELIK_CEKME;
+            else if (yana > 0.3f) _yol = Mathf.Max(0, _yol - DELIK_CEKME);
         }
         _delikBlok = gm.BlokSayisi;
         _delikUc = gm.SonKupYeri;
-        _yol = Mathf.Max(0, _yol + dt / DELIK_VARIS);
-        // İtilince sıçramaz, kayarak gider
-        float hedef = Mathf.Lerp(_varis, -_yon * 1.2f, _yol);
-        _yer.x = Mathf.Lerp(_yer.x, hedef, 1 - Mathf.Exp(-6 * dt));
-        if (_efektler && (_duman -= dt) <= 0)
+        if (_radar && _radar.Acik) _yol = 1;
+        // Yükselirken sıçramaz, süzülür
+        float ust = Mathf.Min(1, _yol) * (_boy * 0.45f + 1) * Mathf.Sqrt(1 + _delikEgim * _delikEgim);
+        _delikYuk = Mathf.Lerp(_delikYuk, ust, 1 - Mathf.Exp(-2.5f * dt));
+        _yer.y = _delikYuk + _delikEgim * _yer.x;
+        if (_efektler && _yol < 1 && (_duman -= dt) <= 0)
         {
             _duman = 0.08f;
             _efektler.Sac(Vector3.Lerp(gm.SonKupYeri, Dunya(_yer), Random.value), 1, new Color(0.85f, 0.5f, 1f), 0.25f * Mathf.Max(1, _boy * 0.3f), 0);
         }
+        if (_yer.x * _basX > 0) return;
+
+        // Tam kulenin ucunda: ne olacaksa şimdi olur, delik yoluna devam eder
+        _delikGecti = true;
         if (_yol >= 1)
-        {
-            SoundBox.instance.PlayOneShot(NamesOfSound.isin);
-            STTitresim.Yikilis();
-            foreach (var kup in Kopar(gm, Vector3.zero))
-            {
-                kup.GetComponent<Rigidbody>().isKinematic = true;
-                _cekilen.Add(kup);
-            }
-        }
-        else if (_gecen >= DELIK_SURESI)
         {
             KYTGorev.Siyrildi();
             if (_coin) _coin.Kazan(_tur.odul, gm.SonKupYeri - _kamera.up * 3, "ESCAPED!\n");
+            return;
         }
-        else if (!_radar || !_radar.Acik) return;
-        _hiz = new Vector2(-_yon * Mathf.Abs(_basX) * 0.7f, 0);
-        _asama = Asama.Gecis;
+        SoundBox.instance.PlayOneShot(NamesOfSound.yut);
+        STTitresim.Yikilis();
+        foreach (var kup in Kopar(gm, Vector3.zero))
+        {
+            kup.GetComponent<Rigidbody>().isKinematic = true;
+            _cekilen.Add(kup);
+        }
     }
 
     void IsinCiz(Vector2 bas, Vector2 son, float kalinlik)
