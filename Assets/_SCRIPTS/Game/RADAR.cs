@@ -1,20 +1,19 @@
 using UnityEngine;
 
 // Kullanıldığı kata konur; üstündeki birkaç kat boyunca gökyüzü tehditleri hep teğet geçer.
+// Yalnız yükseklik sayılır: oyuncu o katlarda istediği kadar blokla rahatça genişleyebilir.
 public class RADAR : MonoBehaviour
 {
     [SerializeField] SpriteRenderer _cihaz, _halka;
     [Tooltip("Kaç kat yukarıyı kapsar")]
     [SerializeField] [Range(1, 30)] int _kapsamKat = 5;
-    [Tooltip("Hiç yükselmeden yana dizen sonsuza dek korunmasın: bu kadar blokta da biter")]
-    [SerializeField] [Range(1, 60)] int _kapsamBlok = 15;
 
     const float ONE_AL = 1f, HALKA_SURESI = 1.6f, HALKA_BOYU = 7f;
 
     Transform _kamera, _kule;
     Vector3 _yer;
     float _saat; // donunca ilerlemez
-    int _sonKat, _sonBlok, _blokNo;
+    int _sonKat, _blokNo;
 
     public bool Acik { get; private set; }
 
@@ -31,13 +30,13 @@ public class RADAR : MonoBehaviour
         if (Acik || !gm.OyunSuruyor) return false;
         Acik = true;
         _sonKat = gm.Yukseklik + _kapsamKat;
-        _sonBlok = gm.BlokSayisi + _kapsamBlok;
         _kule = gm.Kule;
         Yerles(gm);
         _cihaz.color = Color.white;
         _cihaz.gameObject.SetActive(true);
         _halka.gameObject.SetActive(true);
         SoundBox.instance.PlayOneShot(NamesOfSound.radar);
+        gm.Yazi("SAFE UP TO\nHEIGHT " + _sonKat);
         Ciz();
         return true;
     }
@@ -55,7 +54,7 @@ public class RADAR : MonoBehaviour
         }
         // Üstünde durduğu küp koparsa havada kalmasın, kulenin yeni ucuna iner
         if (gm.BlokSayisi < _blokNo) Yerles(gm);
-        if (Acik && (gm.Yukseklik > _sonKat || gm.BlokSayisi > _sonBlok))
+        if (Acik && gm.Yukseklik > _sonKat)
         {
             // Cihaz kulede sönük kalır: nereye konduğu görünsün
             Acik = false;
