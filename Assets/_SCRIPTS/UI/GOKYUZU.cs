@@ -20,6 +20,7 @@ public class GOKYUZU : MonoBehaviour
         [Tooltip("Birlikte gelen (duranlarda: toplam) sayı")] public int adet = 1;
         public float egim = 0, salinim = 0;
         public bool parildar = false;
+        [Tooltip("Kendi çevresinde dönüş (derece/sn): kara delik")] public float donus = 0;
         [HideInInspector] public float sayac;
         [HideInInspector] public bool acik;
     }
@@ -151,6 +152,7 @@ public class GOKYUZU : MonoBehaviour
         p.y = n.taban + Mathf.Sin((n.omur + n.faz) * 1.3f) * n.tur.salinim;
         if (duran && n.tur.adet > 1 && n.taban < -_yariBoy) n.taban += 2 * _yariBoy; // yıldızlar alttan çıkınca üstten döner
         n.rt.anchoredPosition = p;
+        if (n.tur.donus != 0) n.rt.Rotate(0, 0, n.tur.donus * dt);
 
         bool menzilde = Menzilde(n.tur);
         Color c = n.img.color;

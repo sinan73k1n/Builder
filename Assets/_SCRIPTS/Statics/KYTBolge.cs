@@ -5,8 +5,8 @@ using UnityEngine;
 public static class KYTBolge
 {
     const string BULUNAN = "zones found";
-    static readonly int[] KAT = { 50, 65 };
-    static readonly string[] AD = { "ASTEROID BELT", "RED PLANET" };
+    static readonly int[] KAT = { 50, 65, 80, 100 };
+    static readonly string[] AD = { "ASTEROID BELT", "RED PLANET", "ALIEN SPACE", "BLACK HOLE" };
     public const int ELMAS = 3;
 
     public static int Adet => KAT.Length;
