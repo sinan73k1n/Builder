@@ -1153,6 +1153,7 @@ MonoBehaviour:
   _txtKisaFiyat: {fileID: 3072608659043647337}
   _txtUzunFiyat: {fileID: 8810749817660319973}
   _renkYetmez: {r: 0.55, g: 0.58, b: 0.68, a: 1}
+  _elmasPenceresi: {fileID: 7336276082515868128, guid: 73e2e9298d0e7455f94e66bda807d042, type: 3}
 --- !u!1 &5371383153774338305
 GameObject:
   m_ObjectHideFlags: 0

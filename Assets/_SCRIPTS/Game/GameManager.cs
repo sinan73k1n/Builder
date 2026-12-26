@@ -30,7 +30,7 @@ public class GameManager : MonoBehaviour
     Cube _cubeLast;
     List<Cube> _allCubesInScene = new List<Cube>();
     bool _showAnimOfCube = false;
-    bool _oyunBitti = false, _duraklatildi = false, _blokMenusuAcik = false, _sandikAcik = false, _zamanDurdu = false;
+    bool _oyunBitti = false, _duraklatildi = false, _blokMenusuAcik = false, _sandikAcik = false, _zamanDurdu = false, _buzlu = false;
     float _gecenSure = 0;
 
     
@@ -189,7 +189,7 @@ public class GameManager : MonoBehaviour
     {
         if (_oyunBitti || !_cubeLast.IsFaceWorked()) return;
         _gecenSure = 0;
-        _zamanDurdu = false;
+        _zamanDurdu = _buzlu = false;
         _canvasUI.SetSure(1);
         if (_coin) _coin.BlokKonuyor(_cubeLast, _cubeLast.GetSelectedFace());
         _rigiStructure.useGravity = false;
@@ -292,11 +292,11 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
-    // Sıradaki küp konana kadar süre işlemez
+    // Sıradaki küp konana kadar süre işlemez, gökyüzü ve tehditler de donar
     public bool ZamaniDurdur()
     {
         if (_oyunBitti || _zamanDurdu || _allCubesInScene.Count < 2) return false;
-        _zamanDurdu = true;
+        _zamanDurdu = _buzlu = true;
         SoundBox.instance.PlayOneShot(NamesOfSound.don);
         if (_efektler) _efektler.Buz(SonKupYeri);
         return true;
@@ -308,6 +308,11 @@ public class GameManager : MonoBehaviour
     // PARAMETERS
     public Transform Kule => _structure.transform;
     public bool OyunSuruyor => !_oyunBitti;
+    // Süre işlemiyorken tehdit de gelmez: bekleyen oyuncu bedava küp sildiremez, sıyırma coini toplayamaz.
+    // Devam etme ve hazır başlangıçta da süre ilk küpe kadar durur, aynı kural geçerli.
+    public bool TehditDurdu => !_oyunBitti && _zamanDurdu;
+    // Donma görüntüsü: köşelerde buz, duran gökyüzü
+    public bool Buzlu => !_oyunBitti && _buzlu;
     public int Yukseklik => _heightMax;
     public int BlokSayisi => _allCubesInScene.Count;
     public Vector3 SonKupYeri => _cubeLast.transform.position;
@@ -461,6 +466,7 @@ public class GameManager : MonoBehaviour
         KuleKur(_yikilanYerler.GetRange(0, adet), _yikilanMalzeme);
 
         _oyunBitti = false;
+        _buzlu = true;
         if (_coin) _coin.Devam();
         if (_denge) _denge.Goster();
         if (_sandik) _sandik.Devam();

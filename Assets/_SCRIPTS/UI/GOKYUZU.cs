@@ -58,7 +58,8 @@ public class GOKYUZU : MonoBehaviour
     void Update()
     {
         float dt = Time.deltaTime;
-        if (dt == 0) return;
+        GameManager gm = GameManager.instantiate; // ana menüde yoktur
+        if (dt == 0 || gm && gm.Buzlu) return;
         float onceki = _yukseklik;
         _yukseklik = Mathf.MoveTowards(_yukseklik, _hedef, dt * 1.5f);
         float kayma = (_yukseklik - onceki) * YUKSELME_KAYMASI;

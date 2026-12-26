@@ -53,9 +53,11 @@ public class ENGELLER : MonoBehaviour
     Tur _tur;
     Vector3 _merkez;            // kulenin ucu, yumuşak takip
     Vector2 _yer, _hiz;         // merkeze göre, ekran düzleminde
-    float _sayac, _gecen, _basX, _basY, _sonY, _varis, _boy, _aci, _donus, _duman, _patlamaSayaci = -1;
+    float _saat, _sayac, _gecen, _basX, _basY, _sonY, _varis, _boy, _aci, _donus, _duman, _patlamaSayaci = -1;
     int _yon, _kare;
     bool _carpacak, _isinBasladi, _isinIsledi;
+    Vector2 _isinBas, _isinSon;
+    float _isinKalin;
     readonly List<Cube> _cekilen = new List<Cube>();
 
     private void Awake()
@@ -85,6 +87,15 @@ public class ENGELLER : MonoBehaviour
             return;
         }
         if (gm.OyunSuruyor) _merkez = Vector3.Lerp(_merkez, gm.SonKupYeri, 1 - Mathf.Exp(-8 * dt));
+        if (gm.TehditDurdu)
+        {
+            // Havada asılı kalır: hareket yok, yalnız dönen kameraya göre yeri tazelenir
+            Cek(dt);
+            if (_asama >= Asama.Gelis) Ciz();
+            if (_isin.gameObject.activeSelf) IsinYerles();
+            return;
+        }
+        _saat += dt;
         _gecen += dt;
         if (_carpacak && _radar && _radar.Acik) Saptir();
 
@@ -270,8 +281,17 @@ public class ENGELLER : MonoBehaviour
 
     void IsinCiz(Vector2 bas, Vector2 son, float kalinlik)
     {
+        _isinBas = bas;
+        _isinSon = son;
+        _isinKalin = kalinlik;
+        IsinYerles();
+    }
+
+    void IsinYerles()
+    {
         Transform t = _isin.transform;
-        Vector2 fark = son - bas;
+        Vector2 bas = _isinBas, son = _isinSon, fark = son - bas;
+        float kalinlik = _isinKalin;
         Vector2 boyut = _isin.sprite.bounds.size;
         t.position = Dunya((bas + son) / 2) + _kamera.forward * 0.1f;
         bool lazer = _isin.sprite == _resimLazer; // lazer resmi yatay, ışın resmi aşağı bakar
@@ -377,7 +397,7 @@ public class ENGELLER : MonoBehaviour
 
     void Ciz()
     {
-        if (_tur.kareler.Length > 1 && _asama != Asama.Dusus) _govde.sprite = _tur.kareler[(int)(Time.time / KARE_SURESI) % _tur.kareler.Length];
+        if (_tur.kareler.Length > 1 && _asama != Asama.Dusus) _govde.sprite = _tur.kareler[(int)(_saat / KARE_SURESI) % _tur.kareler.Length];
         Transform t = _govde.transform;
         t.position = Dunya(_yer);
         t.rotation = _kamera.rotation * Quaternion.Euler(0, 0, _aci);

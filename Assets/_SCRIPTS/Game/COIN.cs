@@ -49,7 +49,7 @@ public class COIN : MonoBehaviour
 
     private void Update()
     {
-        if (_para.gameObject.activeSelf) _para.Rotate(0, _donus * Time.deltaTime, 0, Space.Self);
+        if (_para.gameObject.activeSelf && !GameManager.instantiate.Buzlu) _para.Rotate(0, _donus * Time.deltaTime, 0, Space.Self);
     }
 
     // Blok konmadan hemen önce: coin bu yüzdeyse alınır, değilse kaçar

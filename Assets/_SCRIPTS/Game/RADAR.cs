@@ -13,6 +13,7 @@ public class RADAR : MonoBehaviour
 
     Transform _kamera, _kule;
     Vector3 _yer;
+    float _saat; // donunca ilerlemez
     int _sonKat, _sonBlok, _blokNo;
 
     public bool Acik { get; private set; }
@@ -77,7 +78,8 @@ public class RADAR : MonoBehaviour
         Vector3 yer = _kule.TransformPoint(_yer) - _kamera.forward * ONE_AL;
         _cihaz.transform.SetPositionAndRotation(yer, _kamera.rotation);
         if (!Acik) return;
-        float t = Mathf.Repeat(Time.time / HALKA_SURESI, 1);
+        if (!GameManager.instantiate.Buzlu) _saat += Time.deltaTime;
+        float t = Mathf.Repeat(_saat / HALKA_SURESI, 1);
         _halka.transform.SetPositionAndRotation(yer, _kamera.rotation);
         _halka.transform.localScale = Vector3.one * Mathf.Lerp(0.5f, HALKA_BOYU, t) / _halka.sprite.bounds.size.y;
         _halka.color = new Color(1, 1, 1, (1 - t) * 0.7f);

@@ -17,15 +17,18 @@ public class CANVAS_DEVAM : MonoBehaviour
     [SerializeField] TMP_Text _txtAciklama, _txtElmas, _txtKisa, _txtUzun, _txtKisaFiyat, _txtUzunFiyat;
     [SerializeField] Color _renkYetmez = new Color(0.55f, 0.58f, 0.68f);
 
+    [Tooltip("Elması yetmeyene açılan pencere; gerçek para mağazası da buraya gelecek")]
+    [SerializeField] CANVAS_ELMAS _elmasPenceresi;
+
     int _blok;
     float _acilis;
 
     // -1 = karar bekleniyor, 0 = oyun bitti, diğerleri = kaç blok geri
     public int Secim { get; private set; } = -1;
 
-    // Parası yetmeyene pencere açılmaz: her oyunun sonunda boşuna bir dokunuş olurdu
+    // Elması yetmeyene de çıkar: fiyata dokununca elmas penceresi açılır
     public static bool Teklif(int blok, int yukseklik) =>
-        KYTSandik.Acik(SandikOdul.Elmas) && KYTElmas.Toplam >= KISA_FIYAT && blok > KISA && yukseklik >= EN_AZ_KAT;
+        KYTSandik.Acik(SandikOdul.Elmas) && blok > KISA && yukseklik >= EN_AZ_KAT;
 
     public void Kur(int blok, int yukseklik)
     {
@@ -52,6 +55,7 @@ public class CANVAS_DEVAM : MonoBehaviour
             if (Erken) return;
             if (_blok <= geri || !KYTElmas.Harca(fiyat))
             {
+                if (_blok > geri && _elmasPenceresi) Instantiate(_elmasPenceresi).Kur(fiyat);
                 SoundBox.instance.PlayOneShot(NamesOfSound.fail);
                 _txtElmas.transform.DOKill(true);
                 _txtElmas.transform.DOPunchScale(Vector3.one * 0.3f, 0.3f, 6, 0.6f).SetUpdate(true).SetLink(gameObject);
