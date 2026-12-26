@@ -10,6 +10,9 @@ public class CANVAS_UI :MonoBehaviour
     [SerializeField] Button _btnPause,_btnTap;
     [SerializeField] TMP_Text _txtBestBlocks, _txtBlocks,_txtBestHeight,_txtHeight;
     [SerializeField] Image _imgSure;
+    [Tooltip("Bu oyunda toplanan; ilk coine kadar gizli")]
+    [SerializeField] GameObject _coinKutu;
+    [SerializeField] TMP_Text _txtCoin, _txtCoinUcus;
     [SerializeField] Color _renkSureDolu = new Color(0.45f, 0.85f, 0.35f), _renkSureOrta = new Color(1f, 0.8f, 0.2f), _renkSureBitti = new Color(0.95f, 0.2f, 0.2f);
 
     int _tempBestHeight, _tempBestBlocks;
@@ -21,6 +24,8 @@ public class CANVAS_UI :MonoBehaviour
 
         SetButtons();
         SetTexts();
+        _coinKutu.SetActive(false);
+        _txtCoinUcus.gameObject.SetActive(false);
 
 
     }
@@ -108,6 +113,24 @@ public class CANVAS_UI :MonoBehaviour
         if (currentHeight != _oncekiYukseklik) Zipla(_txtHeight.transform, 0.35f);
         _oncekiBlok = currentBlock;
         _oncekiYukseklik = currentHeight;
+    }
+
+    // "+2" coinin alındığı yerden yükselir, sayaç zıplar
+    public void CoinKazanildi(int toplanan, int adet, Vector3 yer)
+    {
+        _coinKutu.SetActive(true);
+        _txtCoin.text = "" + toplanan;
+        Zipla(_txtCoin.transform, 0.35f);
+
+        Transform t = _txtCoinUcus.transform;
+        t.DOKill();
+        _txtCoinUcus.DOKill();
+        t.position = (Vector2)Camera.main.WorldToScreenPoint(yer);
+        _txtCoinUcus.text = "+" + adet;
+        _txtCoinUcus.alpha = 1;
+        _txtCoinUcus.gameObject.SetActive(true);
+        t.DOMoveY(t.position.y + Screen.height * 0.09f, 0.8f).SetEase(Ease.OutQuad).SetLink(t.gameObject);
+        _txtCoinUcus.DOFade(0, 0.3f).SetDelay(0.5f).SetLink(t.gameObject).OnComplete(() => t.gameObject.SetActive(false));
     }
 
     void RekorKutla(TMP_Text txt)

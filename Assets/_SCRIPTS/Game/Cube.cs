@@ -123,6 +123,20 @@ public class Cube : MonoBehaviour
     }
 
     public bool IsFaceWorked() => _faceWorked;
+    public FaceOfCube GetSelectedFace() => _selectedFace;
+
+    // Boş yüzlerden rastgele birini verir; yalnızYan istenir ama yan yüz yoksa hepsine bakar
+    public bool BosYuzSec(bool yalnizYan, out FaceOfCube yuz)
+    {
+        List<FaceOfCube> aday = _nullFaces;
+        if (yalnizYan)
+        {
+            aday = _nullFaces.FindAll(f => f != FaceOfCube.Top && f != FaceOfCube.Bottom);
+            if (aday.Count == 0) aday = _nullFaces;
+        }
+        yuz = aday.Count > 0 ? aday[Random.Range(0, aday.Count)] : FaceOfCube.Top;
+        return aday.Count > 0;
+    }
 
 
 

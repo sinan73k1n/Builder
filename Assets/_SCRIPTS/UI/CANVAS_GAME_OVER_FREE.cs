@@ -10,6 +10,10 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
     [SerializeField] Button _btnRestart, _btnMainMenu;
     [SerializeField] TMP_Text _txtBaslik, _txtYukseklik, _txtBlok, _txtEnYuksek, _txtEnCokBlok;
     [SerializeField] CanvasGroup _grup;
+    [SerializeField] TMP_Text _txtCoinKazanc, _txtCoinToplam;
+    [Tooltip("Reklamla ikiye katla: reklam gelene kadar prefab'da gizli")]
+    [SerializeField] Button _btnX2;
+    int _coinKazanc;
 
     private void Awake()
     {
@@ -23,6 +27,7 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
             StartCoroutine(GoToScene(Scenes.MainMenu));
 
         });
+        _btnX2.onClick.AddListener(CoinIkiyeKatla);
 
     }
 
@@ -47,6 +52,31 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
             _grup.alpha = 0;
             _grup.DOFade(1, 0.25f).SetUpdate(true).SetLink(gameObject);
         }
+    }
+
+    // Coinler kayda çoktan işlendi, burada yalnız gösterilir
+    public void SetCoin(int toplanan, int yukseklikOdulu)
+    {
+        _coinKazanc = toplanan + yukseklikOdulu;
+        CoinYaz(0);
+    }
+
+    // Reklam eklenince: önce reklam izletilir, ödül onaylanınca burası çağrılır
+    void CoinIkiyeKatla()
+    {
+        _btnX2.gameObject.SetActive(false);
+        KYTCoin.Ekle(_coinKazanc);
+        int onceki = _coinKazanc;
+        _coinKazanc *= 2;
+        CoinYaz(onceki);
+    }
+
+    void CoinYaz(int bastan)
+    {
+        _txtCoinToplam.text = "TOTAL: " + KYTCoin.Toplam;
+        _txtCoinToplam.gameObject.SetActive(!_btnX2.gameObject.activeSelf); // ikisi aynı yeri kullanır
+        _txtCoinKazanc.text = "+" + bastan;
+        DOVirtual.Float(bastan, _coinKazanc, 0.7f, v => _txtCoinKazanc.text = "+" + Mathf.RoundToInt(v)).SetEase(Ease.OutQuad).SetUpdate(true).SetLink(gameObject);
     }
 
     void SayarakYaz(TMP_Text txt, int hedef, bool rekor)

@@ -7,5 +7,6 @@ public enum NamesOfSound
     craft, craft3,
     fail,fail2,fail3,
     uhultu,
-    cameradistance
+    cameradistance,
+    coin
 }

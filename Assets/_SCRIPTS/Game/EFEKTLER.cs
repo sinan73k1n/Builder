@@ -48,6 +48,8 @@ public class EFEKTLER : MonoBehaviour
         Sars(_sarsintiYikilis, 0.6f);
     }
 
+    public void CoinAlindi(Vector3 yer) { TozCikar(yer, 18, new Color(1f, 0.78f, 0.2f), 0.3f); }
+
     // Yerleşen küpün üstünde büyüyüp sönen kabuk. Küpün kendisi ölçeklenmez: çarpışma kutusu ve denge bozulurdu.
     void Parla(Transform hedef)
     {

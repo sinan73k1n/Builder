@@ -10,11 +10,14 @@ public class CANVAS_MAIN_MENU : MonoBehaviour
     [SerializeField] float _delay = 0.3f;
     [SerializeField] Button _btnFreeBuild, _btnSettigns, _btnExit;
     [SerializeField] GameObject _canvasAyarlar;
-    [SerializeField] TMP_Text _txtEnIyi;
+    [SerializeField] TMP_Text _txtEnIyi, _txtCoin;
+    [SerializeField] GameObject _coinKutu;
 
     private void Awake()
     {
         ButtonHandles();
+        _coinKutu.SetActive(KYTCoin.Toplam > 0);
+        _txtCoin.text = "" + KYTCoin.Toplam;
         if (_txtEnIyi)
         {
             int yukseklik = KYTGameFree.GetBestHeight();

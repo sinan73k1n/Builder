@@ -45,6 +45,8 @@ public class GameManager : MonoBehaviour
     CameraLooks _kamera;
     DENGE _denge;
     OGRETICI _ogretici;
+    COIN _coin;
+    int _yukseklikOdulu = 0;
 
     Material _chosenMat;
     private void Awake()
@@ -58,6 +60,7 @@ public class GameManager : MonoBehaviour
         _kamera = FindObjectOfType<CameraLooks>();
         _denge = FindObjectOfType<DENGE>();
         _ogretici = FindObjectOfType<OGRETICI>();
+        _coin = FindObjectOfType<COIN>();
         _eskiEnYuksek = KYTGameFree.GetBestHeight();
         _eskiEnCokBlok = KYTGameFree.GetBestBlocks();
         _allCubesInScene.Add(_cubeLast);
@@ -168,6 +171,7 @@ public class GameManager : MonoBehaviour
         if (_oyunBitti || !_cubeLast.IsFaceWorked()) return;
         _gecenSure = 0;
         _canvasUI.SetSure(1);
+        if (_coin) _coin.BlokKonuyor(_cubeLast, _cubeLast.GetSelectedFace());
         _rigiStructure.useGravity = false;
         _showAnimOfCube = false;
         _cubeLast.HideAllFaceObj();
@@ -192,6 +196,7 @@ public class GameManager : MonoBehaviour
         SoundBox.instance.PlayPerdeli(NamesOfSound.craft, nota);
         STTitresim.Yerlesme();
         if (_efektler) _efektler.BlokKondu(_cubeLast, _chosenNameOfCubeMat);
+        if (_coin) _coin.BlokKondu(_cubeLast, _heightMax);
 
     }
 
@@ -226,6 +231,7 @@ public class GameManager : MonoBehaviour
     void ZamaniAyarla() { Time.timeScale = _duraklatildi || _blokMenusuAcik ? 0 : 1; }
 
     // PARAMETERS
+    public bool SonKupMu(Cube cube) => !_oyunBitti && cube == _cubeLast;
     public void SetActiveBtnPause(bool v)
     {
         _canvasUI.SetActivePauseButton(v);
@@ -272,6 +278,7 @@ public class GameManager : MonoBehaviour
         if (_oyunBitti) return;
         _oyunBitti = true;
         PlayerPrefs.Save();
+        if (_coin) _yukseklikOdulu = _coin.Bitir(_heightMax);
         if (_denge) _denge.Gizle();
         if (_ogretici) _ogretici.Gizle();
         SoundBox.instance.PlayOneShot(NamesOfSound.fail3);
@@ -295,7 +302,9 @@ public class GameManager : MonoBehaviour
         SetBlokMenusuAcik(false);
         CANVAS_CHANGE_CUBE.instantiate.gameObject.SetActive(false);
         GameObject pencere = Instantiate(_canvasGameOverFree);
-        pencere.GetComponent<CANVAS_GAME_OVER_FREE>().SetSkor(
+        CANVAS_GAME_OVER_FREE oyunSonu = pencere.GetComponent<CANVAS_GAME_OVER_FREE>();
+        if (_coin) oyunSonu.SetCoin(_coin.Toplanan, _yukseklikOdulu);
+        oyunSonu.SetSkor(
             _heightMax, _allCubesInScene.Count, KYTGameFree.GetBestHeight(), KYTGameFree.GetBestBlocks(), _heightMax > _eskiEnYuksek, _allCubesInScene.Count > _eskiEnCokBlok);
     }
 
