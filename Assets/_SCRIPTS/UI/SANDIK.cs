@@ -41,6 +41,9 @@ public class SANDIK : MonoBehaviour
         _kutu.transform.DOPunchScale(Vector3.one * 0.4f, 0.4f, 6, 0.6f).SetLink(_kutu);
     }
 
+    // Kule sandık katında yıkılıp devam edildiyse sandık yine açılsın
+    public void Devam() { _yukseklik = -1; }
+
     IEnumerator Ac()
     {
         _aciliyor = true;

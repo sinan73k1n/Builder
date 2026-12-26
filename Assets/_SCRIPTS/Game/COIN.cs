@@ -29,7 +29,7 @@ public class COIN : MonoBehaviour
     EFEKTLER _efektler;
     Cube _kup;
     FaceOfCube _yuz;
-    int _kalan, _deger, _renk;
+    int _kalan, _deger, _renk, _verilen;
     bool _bitti, _elmasMi;
 
     public int Toplanan { get; private set; }
@@ -110,10 +110,14 @@ public class COIN : MonoBehaviour
     {
         _bitti = true;
         Iptal();
+        // Devam edilen oyunda ödül ikinci kez verilmez, yalnız artan kısmı eklenir
         int odul = KYTCoin.YukseklikOdulu(yukseklik);
-        KYTCoin.Ekle(odul);
+        KYTCoin.Ekle(odul - _verilen);
+        _verilen = odul;
         return odul;
     }
+
+    public void Devam() { _bitti = false; }
 
     IEnumerator Belir(Cube kup, int deger)
     {

@@ -11,7 +11,7 @@ public class Cube : MonoBehaviour
     List<FaceOfCube> _nullFaces = new List<FaceOfCube> {
         FaceOfCube.Top, FaceOfCube.Bottom, FaceOfCube.Left, FaceOfCube.Right, FaceOfCube.Front, FaceOfCube.Back };
     FaceOfCube _selectedFace;
-    bool _faceWorked = false;
+    bool _faceWorked = false, _yenidenKuruldu = false;
     MeshRenderer _meshRenderer;
     private void Awake()
     {
@@ -24,7 +24,7 @@ public class Cube : MonoBehaviour
     }
     private void Start()
     {
-        StartCoroutine(FirstStart());
+        if (!_yenidenKuruldu) StartCoroutine(FirstStart());
 
     }
     IEnumerator FirstStart()
@@ -32,6 +32,13 @@ public class Cube : MonoBehaviour
         ActiveSensors();
         yield return new WaitForSeconds(0.2f);
         _selectedFace = GetRandomNullFace();
+    }
+
+    // Hazır kuleye konan küp: sensörle beklemez, yüzlerine gerekince YuzleriYenidenBak ile bakılır
+    public void YenidenKur(Vector3 localPos, Material material)
+    {
+        _yenidenKuruldu = true;
+        SetParameters(localPos, material);
     }
 
     public void DetectedFace(FaceOfCube face) { _nullFaces.Remove(face); }

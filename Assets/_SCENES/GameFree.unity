@@ -8526,6 +8526,7 @@ MonoBehaviour:
   _structure: {fileID: 1869828786}
   _canvasPause: {fileID: 8634994108230383049, guid: 2af614f6b2bcd493b81863f59150f9a8, type: 3}
   _canvasGameOverFree: {fileID: 5545773979210196168, guid: 10da3b816d6334fbebf118876f8fe66d, type: 3}
+  _canvasDevam: {fileID: 446649152666189046, guid: 8f6d4fe1be16841a7b47028829542ae8, type: 3}
   _speedAnimChange: 0.9
   _countBombDestroy: 8
   _timeBombEfect: 3

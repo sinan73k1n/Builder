@@ -40,23 +40,37 @@ public class DENGE : MaskableGraphic
     public void KuleDegisti(Transform kule, List<Cube> cubes)
     {
         _kule = kule;
-        // Bütün küpler aynı ağırlıkta → ağırlık merkezi konumlarının ortalaması
+        Hesapla(cubes.ConvertAll(cube => kule.InverseTransformPoint(cube.transform.position)), cubes.Count);
+        if (_ilk) _gorunen = _merkez;
+        _ilk = false;
+    }
+
+    // Dizinin ilk "adet" küpüyle kurulan kulenin devrilmeye uzaklığı (küp birimi, eksi = devrilir)
+    public float Pay(List<Vector3> yerler, int adet)
+    {
+        Hesapla(yerler, adet);
+        return KenaraUzaklik(new Vector2(_merkez.x, _merkez.z));
+    }
+
+    // Bütün küpler aynı ağırlıkta → ağırlık merkezi konumlarının ortalaması
+    void Hesapla(List<Vector3> yerler, int adet)
+    {
         Vector3 toplam = Vector3.zero;
         var koseler = new List<Vector2>();
-        foreach (var cube in cubes)
+        for (int n = 0; n < adet; n++)
         {
-            Vector3 p = kule.InverseTransformPoint(cube.transform.position);
+            Vector3 p = yerler[n];
             toplam += p;
             if (Mathf.Abs(p.y) > 0.3f || !KYTZemin.Var(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.z))) continue;
             for (int i = -1; i <= 1; i += 2)
                 for (int j = -1; j <= 1; j += 2)
                     koseler.Add(new Vector2(p.x + i * 0.5f, p.z + j * 0.5f));
         }
-        _merkez = toplam / cubes.Count;
+        _merkez = toplam / adet;
         DisSinir(koseler);
-        if (_ilk) _gorunen = _merkez;
-        _ilk = false;
     }
+
+    public void Goster() { _kutu.SetActive(true); }
 
     public void Gizle()
     {

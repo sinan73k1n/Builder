@@ -7,6 +7,7 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager instantiate;
     [SerializeField] GameObject _cloneCube, _structure,_canvasPause,_canvasGameOverFree;
+    [SerializeField] CANVAS_DEVAM _canvasDevam;
     [SerializeField] [Range(0.1f, 3f)] float _speedAnimChange = 0.5f;
     [SerializeField] [Range(3, 10)] int _countBombDestroy = 8;
     [SerializeField] [Range(1f, 10f)] float _timeBombEfect = 3f;
@@ -49,6 +50,13 @@ public class GameManager : MonoBehaviour
     ENGELLER _engeller;
     SANDIK _sandik;
     int _yukseklikOdulu = 0, _elmasOdulu = 0, _blokMax = 1;
+
+    // Devam etme: dağılan kulenin küp yerleri (kuleye göre), malzemeleri ve etrafa saçılan küpler
+    const float DEVAM_PAYI = 0.12f; // yeniden kurulan kule devrilme sınırına en çok bu kadar yakın olabilir
+    readonly List<Vector3> _yikilanYerler = new List<Vector3>();
+    readonly List<Material> _yikilanMalzeme = new List<Material>();
+    readonly List<GameObject> _dagilan = new List<GameObject>();
+    bool _devamEdildi = false;
 
     Material _chosenMat;
     private void Awake()
@@ -354,9 +362,10 @@ public class GameManager : MonoBehaviour
         _oyunBitti = true;
         PlayerPrefs.Save();
         if (_coin) _yukseklikOdulu = _coin.Bitir(_heightMax);
-        _elmasOdulu = KYTElmas.OyunOdulu(_heightMax, _heightMax > _eskiEnYuksek);
-        KYTElmas.Ekle(_elmasOdulu);
-        if (_coin) _elmasOdulu += _coin.ToplananElmas; // bulunanlar kayda bulununca işlendi
+        // Devam edilen oyunda yalnız artan kısım eklenir
+        int elmas = KYTElmas.OyunOdulu(_heightMax, _heightMax > _eskiEnYuksek);
+        KYTElmas.Ekle(elmas - _elmasOdulu);
+        _elmasOdulu = elmas;
         if (_denge) _denge.Gizle();
         if (_ogretici) _ogretici.Gizle();
         SoundBox.instance.PlayOneShot(NamesOfSound.fail3);
@@ -375,6 +384,20 @@ public class GameManager : MonoBehaviour
         ZamaniAyarla();
         yield return new WaitForSecondsRealtime(_sureDagilma);
 
+        if (!_devamEdildi && _canvasDevam && CANVAS_DEVAM.Teklif(_yikilanYerler.Count, _heightMax))
+        {
+            CANVAS_DEVAM teklif = Instantiate(_canvasDevam);
+            teklif.Kur(_yikilanYerler.Count, _heightMax);
+            while (teklif.Secim < 0) yield return null;
+            int geri = teklif.Secim;
+            Destroy(teklif.gameObject);
+            if (geri > 0)
+            {
+                DevamEt(geri);
+                yield break;
+            }
+        }
+
         // Skorlar pencerede yazıyor; üsttekiler kısa ekranda (tablet) başlığın altına giriyordu
         _canvasUI.Gizle();
         SetBlokMenusuAcik(false);
@@ -382,7 +405,7 @@ public class GameManager : MonoBehaviour
         GameObject pencere = Instantiate(_canvasGameOverFree);
         CANVAS_GAME_OVER_FREE oyunSonu = pencere.GetComponent<CANVAS_GAME_OVER_FREE>();
         if (_coin) oyunSonu.SetCoin(_coin.Toplanan, _yukseklikOdulu);
-        oyunSonu.SetElmas(_elmasOdulu);
+        oyunSonu.SetElmas(_elmasOdulu + (_coin ? _coin.ToplananElmas : 0)); // bulunanlar kayda bulununca işlendi
         oyunSonu.SetSkor(
             _heightMax, _blokMax, KYTGameFree.GetBestHeight(), KYTGameFree.GetBestBlocks(), _heightMax > _eskiEnYuksek, _blokMax > _eskiEnCokBlok);
     }
@@ -393,6 +416,17 @@ public class GameManager : MonoBehaviour
         SoundBox.instance.PlayOneShot(NamesOfSound.patlama);
         STTitresim.Yikilis();
         if (_efektler) _efektler.KuleDagildi(_allCubesInScene, _chosenNameOfCubeMat);
+
+        _yikilanYerler.Clear();
+        _yikilanMalzeme.Clear();
+        _dagilan.Clear();
+        foreach (var kup in _allCubesInScene)
+        {
+            Vector3 yer = _structure.transform.InverseTransformPoint(kup.transform.position);
+            _yikilanYerler.Add(new Vector3(Mathf.Round(yer.x), Mathf.Round(yer.y), Mathf.Round(yer.z)));
+            _yikilanMalzeme.Add(kup.GetComponent<MeshRenderer>().sharedMaterial);
+            _dagilan.Add(kup.gameObject);
+        }
 
         Vector3[] hizlar = new Vector3[_allCubesInScene.Count];
         for (int i = 0; i < hizlar.Length; i++)
@@ -411,5 +445,53 @@ public class GameManager : MonoBehaviour
         _rigiStructure.isKinematic = true;
     }
 
+    // Dağılan kule, son "geri" küpü olmadan yeniden kurulur. O hâli de devrilecekse biraz daha geri gidilir.
+    void DevamEt(int geri)
+    {
+        _devamEdildi = true;
+        foreach (var go in _dagilan)
+        {
+            if (!go) continue;
+            go.SetActive(false); // yeni küpler bu karede yüzlerine bakarken eskiler sayılmasın
+            Destroy(go);
+        }
+        int adet = Mathf.Max(1, _yikilanYerler.Count - geri);
+        while (_denge && adet > 1 && _denge.Pay(_yikilanYerler, adet) < DEVAM_PAYI) adet--;
+        KuleKur(_yikilanYerler.GetRange(0, adet), _yikilanMalzeme);
+
+        _oyunBitti = false;
+        if (_coin) _coin.Devam();
+        if (_denge) _denge.Goster();
+        if (_sandik) _sandik.Devam();
+        if (_efektler) _efektler.Buz(SonKupYeri);
+        SetActiveBtnPause(true);
+        UpdateScore();
+    }
+
+    // Verilen yerlere sırayla küp koyar. Süre, oyuncu ilk küpünü koyana kadar işlemez.
+    void KuleKur(List<Vector3> yerler, List<Material> malzeme)
+    {
+        _rigiStructure.isKinematic = true;
+        _structure.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        _allCubesInScene.Clear();
+        Transform ust = _structure.transform;
+        for (int i = 0; i < yerler.Count; i++)
+        {
+            Cube kup = Instantiate(_cloneCube, ust).GetComponent<Cube>();
+            kup.YenidenKur(yerler[i] - (i > 0 ? yerler[i - 1] : Vector3.zero), malzeme[i]);
+            _allCubesInScene.Add(kup);
+            ust = kup.transform;
+        }
+        _cubeLast = _allCubesInScene[_allCubesInScene.Count - 1];
+        Physics.SyncTransforms();
+        _cubeLast.YuzleriYenidenBak();
+        _rigiStructure.isKinematic = false;
+        _rigiStructure.useGravity = true;
+        _rigiStructure.WakeUp();
+        _gecenSure = 0;
+        _zamanDurdu = true;
+        _counterAnimChange = 0;
+        _showAnimOfCube = true;
+    }
 
 }
