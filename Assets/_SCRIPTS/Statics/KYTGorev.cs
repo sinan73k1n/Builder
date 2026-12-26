@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Sıra kayda sayı olarak yazılır: DEĞİŞMEZ, yeni görev sona eklenir.
-public enum GorevTuru { Koy, OzelKoy, Siyir, Kat, Coin, Oyna }
+public enum GorevTuru { Koy, OzelKoy, Siyir, Kat, Coin, Oyna, Tirman, GunuBitir }
 
 // Günlük ve haftalık görevler. Seçilenler ve ilerleme tek metin olarak saklanır.
 // Anahtar metinleri ve kayıttaki alan adları yayına çıktıktan sonra DEĞİŞMEZ (oyuncunun ilerlemesi sıfırlanır).
@@ -86,25 +86,47 @@ public static class KYTGorev
     static List<Gorev> Adaylar(bool haftalik)
     {
         int rekor = KYTGameFree.GetBestHeight();
+        if (haftalik) return Haftaliklar(rekor);
         var aday = new List<Gorev>
         {
-            new Gorev { tur = (int)GorevTuru.Koy, hedef = haftalik ? 300 : Random.Range(4, 8) * 10, odul = 20 },
-            new Gorev { tur = (int)GorevTuru.Coin, hedef = haftalik ? 30 : 3, odul = 20 },
-            new Gorev { tur = (int)GorevTuru.Oyna, hedef = haftalik ? 10 : 3, odul = 20 },
-            // Günlük kat hedefi rahat ulaşılır, haftalık rekora yakın
-            new Gorev { tur = (int)GorevTuru.Kat, hedef = Mathf.Max(haftalik ? 10 : 5, Mathf.RoundToInt(rekor * (haftalik ? 0.9f : 0.6f))), odul = 25 }
+            new Gorev { tur = (int)GorevTuru.Koy, hedef = Random.Range(4, 8) * 10, odul = 20 },
+            new Gorev { tur = (int)GorevTuru.Coin, hedef = 3, odul = 20 },
+            new Gorev { tur = (int)GorevTuru.Oyna, hedef = 3, odul = 20 },
+            new Gorev { tur = (int)GorevTuru.Kat, hedef = Mathf.Max(5, Mathf.RoundToInt(rekor * 0.6f)), odul = 25 }
         };
         // Sıyıran tehditler 6. katta başlar; oraya çıkmamış oyuncuya verilmez
-        if (rekor >= 10) aday.Add(new Gorev { tur = (int)GorevTuru.Siyir, hedef = haftalik ? 15 : 2, odul = 25 });
+        if (rekor >= 10) aday.Add(new Gorev { tur = (int)GorevTuru.Siyir, hedef = 2, odul = 25 });
         var bloklar = System.Array.FindAll(UCUZ, KYTBlok.Var);
-        if (!haftalik && bloklar.Length > 0)
+        if (bloklar.Length > 0)
             aday.Add(new Gorev { tur = (int)GorevTuru.OzelKoy, hedef = 20, odul = 30, blok = bloklar[Random.Range(0, bloklar.Length)].ToString() });
+        return aday;
+    }
 
-        if (haftalik) foreach (var g in aday) g.odul = HAFTALIK_ODUL;
+    // Haftalık görev tek oyunda bitmez: hepsi birikir. Günde ~5 oyunla 3-5 gün sürer; iyi oyuncunun hedefi de büyür.
+    static List<Gorev> Haftaliklar(int rekor)
+    {
+        float guc = Mathf.Clamp(rekor / 20f, 0.5f, 2.5f); // 1 = rekoru 20 kat olan oyuncu
+        var aday = new List<Gorev>
+        {
+            new Gorev { tur = (int)GorevTuru.Koy, hedef = Mathf.RoundToInt(10 * guc) * 100 },
+            new Gorev { tur = (int)GorevTuru.Coin, hedef = Mathf.RoundToInt(5 * guc) * 10 },
+            new Gorev { tur = (int)GorevTuru.Oyna, hedef = 25 },
+            new Gorev { tur = (int)GorevTuru.Tirman, hedef = Mathf.RoundToInt(6 * guc) * 50 },
+            new Gorev { tur = (int)GorevTuru.GunuBitir, hedef = 4 }
+        };
+        if (rekor >= 10) aday.Add(new Gorev { tur = (int)GorevTuru.Siyir, hedef = Mathf.RoundToInt(5 * guc) * 10 });
+        foreach (var g in aday) g.odul = HAFTALIK_ODUL;
         return aday;
     }
 
     static void Isle(GorevTuru tur, System.Func<Gorev, int> yeni)
+    {
+        bool gunBitmisti = Getir(false).HepsiBitti;
+        IlerlemeYaz(tur, yeni);
+        if (!gunBitmisti && Getir(false).HepsiBitti) IlerlemeYaz(GorevTuru.GunuBitir, g => g.ilerleme + 1);
+    }
+
+    static void IlerlemeYaz(GorevTuru tur, System.Func<Gorev, int> yeni)
     {
         for (int i = 0; i < 2; i++)
             foreach (var g in Getir(i == 1).gorevler)
@@ -122,6 +144,7 @@ public static class KYTGorev
         Isle(GorevTuru.OzelKoy, g => g.blok == ad.ToString() ? g.ilerleme + 1 : g.ilerleme);
         Isle(GorevTuru.Kat, g => Mathf.Max(g.ilerleme, yukseklik));
     }
+    public static void Tirmandi(int kat) { if (kat > 0) Isle(GorevTuru.Tirman, g => g.ilerleme + kat); }
     public static void Siyrildi() { Isle(GorevTuru.Siyir, g => g.ilerleme + 1); }
     public static void CoinAlindi() { Isle(GorevTuru.Coin, g => g.ilerleme + 1); }
     public static void OyunBitti(int blok) { if (blok >= EN_AZ_BLOK) Isle(GorevTuru.Oyna, g => g.ilerleme + 1); }
@@ -184,6 +207,8 @@ public static class KYTGorev
                 return "PLACE " + g.hedef;
             case GorevTuru.Siyir: return "DODGE " + g.hedef + " THREATS";
             case GorevTuru.Kat: return "REACH HEIGHT " + g.hedef;
+            case GorevTuru.Tirman: return "CLIMB " + g.hedef + " FLOORS";
+            case GorevTuru.GunuBitir: return "FINISH " + g.hedef + " DAYS";
             case GorevTuru.Coin: return "CATCH " + g.hedef + " COINS";
             default: return "PLAY " + g.hedef + " GAMES";
         }

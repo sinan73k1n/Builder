@@ -50,7 +50,7 @@ public class GameManager : MonoBehaviour
     COIN _coin;
     ENGELLER _engeller;
     SANDIK _sandik;
-    int _yukseklikOdulu = 0, _elmasOdulu = 0, _blokMax = 1;
+    int _yukseklikOdulu = 0, _elmasOdulu = 0, _blokMax = 1, _tirmanilan = 0;
 
     // Devam etme: dağılan kulenin küp yerleri (kuleye göre), malzemeleri ve etrafa saçılan küpler
     const float DEVAM_PAYI = 0.12f; // yeniden kurulan kule devrilme sınırına en çok bu kadar yakın olabilir
@@ -301,14 +301,36 @@ public class GameManager : MonoBehaviour
             kopan.Add(kup);
             kup.Kop(itme * UnityEngine.Random.Range(3f, 5f) + Vector3.up * UnityEngine.Random.Range(1f, 3f));
         }
+        _cubeLast.HideAllFaceObj(); // sıkışınca geri dönülen küp kulede kalmış olabilir
         _cubeLast = _allCubesInScene[_allCubesInScene.Count - 1];
         _cubeLast.YuzleriYenidenBak();
+        if (_cubeLast.Sikisti) YerKalmadi(_cubeLast);
         _rigiStructure.WakeUp();
         _gecenSure = 0;
         _counterAnimChange = GetSpeedAnimChange() - 0.4f;
         _showAnimOfCube = true;
         if (!_oyunBitti) UpdateScore();
         return kopan;
+    }
+
+    // Son küpün altı yanı da dolu: kule sağlamken oyun bitmez, boş yüzü olan en yeni küpten devam edilir
+    public void YerKalmadi(Cube kup)
+    {
+        if (_oyunBitti || kup != _cubeLast) return;
+        for (int i = _allCubesInScene.Count - 1; i >= 0; i--)
+        {
+            Cube aday = _allCubesInScene[i];
+            if (aday == kup) continue;
+            aday.YuzleriYenidenBak();
+            if (aday.Sikisti) continue;
+            _cubeLast.HideAllFaceObj();
+            _cubeLast = aday;
+            _gecenSure = 0;
+            _counterAnimChange = GetSpeedAnimChange();
+            Yazi("NO ROOM!\nMOVED OUT");
+            return;
+        }
+        Finish();
     }
 
     // EŞYALAR — kullanılamadıysa false döner, eşya harcanmaz
@@ -397,8 +419,12 @@ public class GameManager : MonoBehaviour
     {
         // Yıkılırken alandan çıkan her küp buraya gelir; oyun bir kez biter
         if (_oyunBitti) return;
+        if (Debug.isDebugBuild) Debug.Log("YIKILDI blok " + _allCubesInScene.Count + " kat " + _heightMax + " egim " +
+            Vector3.Angle(_structure.transform.up, Vector3.up).ToString("0.0") + " donuk " + _zamanDurdu);
         _oyunBitti = true;
         if (!_devamEdildi) KYTGorev.OyunBitti(_blokMax);
+        KYTGorev.Tirmandi(_heightMax - _tirmanilan);
+        _tirmanilan = _heightMax;
         KYTGorev.Kaydet();
         if (_coin) _yukseklikOdulu = _coin.Bitir(_heightMax);
         // Devam edilen oyunda yalnız artan kısım eklenir
@@ -542,6 +568,7 @@ public class GameManager : MonoBehaviour
         _cubeLast = _allCubesInScene[_allCubesInScene.Count - 1];
         Physics.SyncTransforms();
         _cubeLast.YuzleriYenidenBak();
+        if (_cubeLast.Sikisti) YerKalmadi(_cubeLast);
         _rigiStructure.isKinematic = false;
         _rigiStructure.useGravity = true;
         _rigiStructure.WakeUp();

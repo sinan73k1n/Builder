@@ -56,7 +56,7 @@ public class CameraLooks : MonoBehaviour
 
     public void StartRotate()
     {
-      _tween=  transform.DORotate(new Vector3(0,180, 0), _speed).SetLoops(-1, LoopType.Incremental).SetEase(Ease.Linear);
+      _tween=  transform.DORotate(new Vector3(0,180, 0), _speed).SetLoops(-1, LoopType.Incremental).SetEase(Ease.Linear).SetLink(gameObject);
         _isTurning = true;
     }
     public void StopRotate()

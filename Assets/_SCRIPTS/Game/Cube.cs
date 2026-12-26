@@ -31,8 +31,12 @@ public class Cube : MonoBehaviour
     {
         ActiveSensors();
         yield return new WaitForSeconds(0.2f);
-        _selectedFace = GetRandomNullFace();
+        if (Sikisti) GameManager.instantiate.YerKalmadi(this);
+        else _selectedFace = GetRandomNullFace();
     }
+
+    // Altı yüzü de dolu: buradan devam edilemez
+    public bool Sikisti => _nullFaces.Count == 0;
 
     // Hazır kuleye konan küp: sensörle beklemez, yüzlerine gerekince YuzleriYenidenBak ile bakılır
     public void YenidenKur(Vector3 localPos, NameOfCubeMaterial ad)
@@ -51,16 +55,11 @@ public class Cube : MonoBehaviour
         _objBack.SetActive(false);
     }
      FaceOfCube GetRandomNullFace() {
-        if (_nullFaces.Count == 0)
-        {
-            GameManager.instantiate.Finish();
-            return FaceOfCube.Bottom;
-        }
         return _nullFaces[Random.Range(0, _nullFaces.Count)];
     }
     FaceOfCube GetRandomNullFaceWithoutThisFace(FaceOfCube faceOfCube)
     {
-        if (_nullFaces.Count == 1) return faceOfCube;
+        if (_nullFaces.Count == 1) return _nullFaces[0];
         _nullFaces.Remove(faceOfCube);
         FaceOfCube temp = GetRandomNullFace();
         _nullFaces.Add(faceOfCube);
@@ -69,6 +68,7 @@ public class Cube : MonoBehaviour
     public void RandomShowFace()
     {
         HideAllFaceObj();
+        if (Sikisti) return;
         FaceOfCube face = GetRandomNullFaceWithoutThisFace(_selectedFace);
         _selectedFace = face;
         _faceWorked = true;
@@ -146,8 +146,8 @@ public class Cube : MonoBehaviour
                 dolu |= c.CompareTag(TagsOfGO.PlayerCube.ToString());
             if (!dolu) _nullFaces.Add(yuz);
         }
-        _selectedFace = GetRandomNullFace();
-        _faceWorked = true;
+        _faceWorked = !Sikisti;
+        if (!Sikisti) _selectedFace = GetRandomNullFace();
     }
 
     // Kuleden ayrılıp düşer; çarpışması kapanır ki düşerken kuleyi devirmesin
