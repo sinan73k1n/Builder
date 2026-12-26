@@ -8,5 +8,6 @@ public enum NamesOfSound
     fail,fail2,fail3,
     uhultu,
     cameradistance,
-    coin
+    coin,
+    uyari, kus, pat
 }

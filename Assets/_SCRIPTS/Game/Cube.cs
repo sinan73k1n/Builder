@@ -125,6 +125,35 @@ public class Cube : MonoBehaviour
     public bool IsFaceWorked() => _faceWorked;
     public FaceOfCube GetSelectedFace() => _selectedFace;
 
+    // Uçtaki küp koptu, bu küp yeniden son küp oldu: çevresi değişmiş olabilir, yüzlere baştan bakılır
+    public void YuzleriYenidenBak()
+    {
+        _nullFaces.Clear();
+        foreach (FaceOfCube yuz in System.Enum.GetValues(typeof(FaceOfCube)))
+        {
+            Vector3 yer = transform.TransformPoint(STCube.GetSpawnLocalPosFromFace(yuz));
+            bool dolu = false;
+            foreach (var c in Physics.OverlapBox(yer, Vector3.one * 0.3f, transform.rotation))
+                dolu |= c.CompareTag(TagsOfGO.PlayerCube.ToString());
+            if (!dolu) _nullFaces.Add(yuz);
+        }
+        _selectedFace = GetRandomNullFace();
+        _faceWorked = true;
+    }
+
+    // Kuleden ayrılıp düşer; çarpışması kapanır ki düşerken kuleyi devirmesin
+    public void Kop(Vector3 hiz)
+    {
+        StopAllCoroutines();
+        HideAllFaceObj();
+        foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = false;
+        transform.SetParent(null, true);
+        Rigidbody rb = gameObject.AddComponent<Rigidbody>();
+        rb.velocity = hiz;
+        rb.angularVelocity = Random.insideUnitSphere * 6f;
+        Destroy(gameObject, 4f);
+    }
+
     // Boş yüzlerden rastgele birini verir; yalnızYan istenir ama yan yüz yoksa hepsine bakar
     public bool BosYuzSec(bool yalnizYan, out FaceOfCube yuz)
     {

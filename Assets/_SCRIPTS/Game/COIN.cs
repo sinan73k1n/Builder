@@ -64,22 +64,28 @@ public class COIN : MonoBehaviour
     }
 
     // Coin kazandıran her şey buradan geçer
-    public void Kazan(int adet, Vector3 yer)
+    public void Kazan(int adet, Vector3 yer, string onYazi = "")
     {
         Toplanan += adet;
         KYTCoin.Ekle(adet);
         SoundBox.instance.PlayOneShot(NamesOfSound.coin);
-        if (_canvasUI) _canvasUI.CoinKazanildi(Toplanan, adet, yer);
+        if (_canvasUI) _canvasUI.CoinKazanildi(Toplanan, onYazi + "+" + adet, yer);
         if (_efektler) _efektler.CoinAlindi(yer);
+    }
+
+    // Coinin durduğu küp gitti
+    public void Iptal()
+    {
+        _kup = null;
+        StopAllCoroutines();
+        Kaldir(0);
     }
 
     // Oyun bitince yükseklik ödülünü ekler ve döndürür
     public int Bitir(int yukseklik)
     {
         _bitti = true;
-        _kup = null;
-        StopAllCoroutines();
-        Kaldir(0);
+        Iptal();
         int odul = KYTCoin.YukseklikOdulu(yukseklik);
         KYTCoin.Ekle(odul);
         return odul;

@@ -116,7 +116,7 @@ public class CANVAS_UI :MonoBehaviour
     }
 
     // "+2" coinin alındığı yerden yükselir, sayaç zıplar
-    public void CoinKazanildi(int toplanan, int adet, Vector3 yer)
+    public void CoinKazanildi(int toplanan, string yazi, Vector3 yer)
     {
         _coinKutu.SetActive(true);
         _txtCoin.text = "" + toplanan;
@@ -125,8 +125,12 @@ public class CANVAS_UI :MonoBehaviour
         Transform t = _txtCoinUcus.transform;
         t.DOKill();
         _txtCoinUcus.DOKill();
-        t.position = (Vector2)Camera.main.WorldToScreenPoint(yer);
-        _txtCoinUcus.text = "+" + adet;
+        Vector2 ekran = Camera.main.WorldToScreenPoint(yer);
+        // Uzun yazı kenardan taşmasın
+        float pay = yazi.Length > 6 ? 0.28f : 0.06f;
+        ekran.x = Mathf.Clamp(ekran.x, Screen.width * pay, Screen.width * (1 - pay));
+        t.position = ekran;
+        _txtCoinUcus.text = yazi;
         _txtCoinUcus.alpha = 1;
         _txtCoinUcus.gameObject.SetActive(true);
         t.DOMoveY(t.position.y + Screen.height * 0.09f, 0.8f).SetEase(Ease.OutQuad).SetLink(t.gameObject);

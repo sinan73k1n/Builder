@@ -1,0 +1,255 @@
+using UnityEngine;
+using TMPro;
+
+// Yükseldikçe kulenin ucuna doğru uçan tehditler: kimi çarpar, kimi sıyırıp geçer.
+// Oyuncu sonunu ancak yaklaşınca anlar; ikisi de aynı yoldan gelir.
+// Mikro sistem: sahneden silinirse oyun aynen çalışır, yalnız gökyüzü tehlikesiz olur.
+public class ENGELLER : MonoBehaviour
+{
+    // Kus: kendisi düşer · Balon: patlar, söner · Ucak: infilak eder, dumanla düşer
+    public enum Etki { Kus, Balon, Ucak }
+
+    [System.Serializable]
+    public class Tur
+    {
+        public string ad;
+        [Tooltip("Resimler sağa bakar; birden fazlaysa sırayla gösterilir")] public Sprite[] kareler;
+        public Etki etki;
+        [Tooltip("Hangi yükseklikler arasında gelir")] public int enAz = 0, enCok = 9999;
+        [Tooltip("Ekran genişliğine göre boyu")] [Range(0.02f, 0.5f)] public float boy = 0.1f;
+        [Tooltip("Ekran dışından kuleye varış (sn)")] [Range(0.5f, 6f)] public float sure = 2.2f;
+        [Range(0f, 1f)] public float carpmaSansi = 0.4f;
+        [Tooltip("Çarpınca götürdüğü küp")] public int kup = 0;
+        [Tooltip("Sıyırıp geçince verdiği coin; 0 = zararsız, uyarı da çıkmaz")] public int odul = 0;
+    }
+
+    enum Asama { Bekle, Uyari, Gelis, Gecis, Dusus }
+
+    const float KARE_SURESI = 0.14f, PATLAMA_KARESI = 0.07f;
+    const float ONE_AL = 1.2f;      // kulenin önünden geçsin
+    const float SIYIRMA = 0.9f;     // kulenin ucuyla arada kalan boşluk (küp)
+    const int KALAN_EN_AZ = 3;      // bundan küçük kuleye dokunulmaz
+
+    [SerializeField] Tur[] _turler;
+    [Tooltip("İki tehdit arası bekleme (sn)")]
+    [SerializeField] [Range(1f, 60f)] float _aralikEnAz = 9f, _aralikEnCok = 16f;
+    [SerializeField] [Range(0f, 3f)] float _uyariSuresi = 1.1f;
+    [SerializeField] SpriteRenderer _govde, _patlama;
+    [SerializeField] Sprite[] _patlamaKareleri;
+    [SerializeField] TMP_Text _txtUyari;
+
+    Transform _kamera;
+    Camera _cam;
+    EFEKTLER _efektler;
+    COIN _coin;
+    Asama _asama = Asama.Bekle;
+    Tur _tur;
+    Vector3 _merkez;            // kulenin ucu, yumuşak takip
+    Vector2 _yer, _hiz;         // merkeze göre, ekran düzleminde
+    float _sayac, _gecen, _basX, _basY, _sonY, _boy, _aci, _donus, _duman, _patlamaSayaci = -1;
+    int _yon, _kare;
+    bool _carpacak;
+
+    private void Awake()
+    {
+        _cam = Camera.main;
+        _kamera = _cam.transform;
+        _efektler = FindObjectOfType<EFEKTLER>();
+        _coin = FindObjectOfType<COIN>();
+        _sayac = _aralikEnAz * 0.5f;
+        _govde.gameObject.SetActive(false);
+        _patlama.gameObject.SetActive(false);
+        _txtUyari.gameObject.SetActive(false);
+    }
+
+    private void LateUpdate()
+    {
+        float dt = Time.deltaTime;
+        if (dt == 0) return;
+        PatlamaOynat(dt);
+        GameManager gm = GameManager.instantiate;
+        // Oyun bittiyse yeni gelen olmaz; düşen düşmeye devam eder
+        if (!gm.OyunSuruyor && _asama != Asama.Dusus)
+        {
+            if (_asama != Asama.Bekle) Bitir();
+            return;
+        }
+        if (gm.OyunSuruyor) _merkez = Vector3.Lerp(_merkez, gm.SonKupYeri, 1 - Mathf.Exp(-8 * dt));
+        _gecen += dt;
+
+        switch (_asama)
+        {
+            case Asama.Bekle: Bekle(gm, dt); break;
+            case Asama.Uyari: Uyar(); break;
+            case Asama.Gelis: Gelis(gm); break;
+            case Asama.Gecis: _yer += _hiz * dt; if (Mathf.Abs(_yer.x) > Mathf.Abs(_basX)) Bitir(); break;
+            case Asama.Dusus: Dusus(dt); break;
+        }
+        if (_asama >= Asama.Gelis) Ciz();
+    }
+
+    void Bekle(GameManager gm, float dt)
+    {
+        _sayac -= dt;
+        if (_sayac > 0) return;
+        _sayac = 1;
+        Tur secilen = null;
+        int aday = 0;
+        foreach (var t in _turler)
+            if (gm.Yukseklik >= t.enAz && gm.Yukseklik < t.enCok && gm.BlokSayisi >= t.kup + KALAN_EN_AZ && Random.Range(0, ++aday) == 0) secilen = t;
+        if (secilen != null) Baslat(secilen, Random.value < secilen.carpmaSansi);
+    }
+
+    public void Baslat(Tur tur, bool carpacak)
+    {
+        _tur = tur;
+        _carpacak = carpacak;
+        _yon = Random.value < 0.5f ? -1 : 1;
+        _merkez = GameManager.instantiate.SonKupYeri;
+        _gecen = 0;
+        if (tur.odul > 0)
+        {
+            _asama = Asama.Uyari;
+            SoundBox.instance.PlayOneShot(NamesOfSound.uyari);
+            _txtUyari.gameObject.SetActive(true);
+            Uyar();
+        }
+        else Kalkis();
+    }
+
+    // Tehdidin geleceği kenarda yanıp sönen ünlem
+    void Uyar()
+    {
+        if (_gecen >= _uyariSuresi) { Kalkis(); return; }
+        Vector3 uc = _cam.WorldToScreenPoint(_merkez);
+        _txtUyari.transform.position = new Vector3(Screen.width * (_yon > 0 ? 0.07f : 0.93f), uc.y, 0);
+        _txtUyari.alpha = Mathf.Repeat(_gecen, 0.28f) < 0.18f ? 1 : 0.15f;
+    }
+
+    void Kalkis()
+    {
+        _txtUyari.gameObject.SetActive(false);
+        float derinlik = Vector3.Dot(_merkez - _kamera.position, _kamera.forward) - ONE_AL;
+        float genislik = 2 * derinlik * Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * _cam.aspect;
+        _boy = genislik * _tur.boy;
+        _basX = -_yon * (genislik * 0.62f + _boy);
+        _basY = Random.Range(0.3f, 1f) * (_boy + 1);
+        _sonY = _carpacak ? 0 : _boy * 0.5f + 0.5f + SIYIRMA;
+        _yer = new Vector2(_basX, _basY);
+        _aci = _donus = 0;
+        _kare = 0;
+        _gecen = 0;
+        _govde.sprite = _tur.kareler[0];
+        _govde.color = Color.white;
+        _govde.flipX = _yon < 0;
+        _govde.gameObject.SetActive(true);
+        _asama = Asama.Gelis;
+    }
+
+    void Gelis(GameManager gm)
+    {
+        float t = _gecen / _tur.sure;
+        // Burnu küpe değdiği an çarpmış sayılır
+        float varis = _carpacak ? -_yon * (_boy * 0.5f * _govde.sprite.bounds.size.x / _govde.sprite.bounds.size.y * 0.8f + 0.5f) : 0;
+        _yer = new Vector2(Mathf.Lerp(_basX, varis, t), Mathf.Lerp(_basY, _sonY, Mathf.SmoothStep(0, 1, t)));
+        if (_tur.kareler.Length > 1) _govde.sprite = _tur.kareler[(int)(_gecen / KARE_SURESI) % _tur.kareler.Length];
+        if (t < 1) return;
+        if (_carpacak) Carp(gm);
+        else
+        {
+            _hiz = new Vector2(-_basX / _tur.sure, 0);
+            _asama = Asama.Gecis;
+            // Yazı geçen şeyin ve kulenin ucunun altında çıkar, sıradaki küpü kapatmaz
+            if (_tur.odul > 0 && _coin) _coin.Kazan(_tur.odul, gm.SonKupYeri - _kamera.up * Mathf.Max(3f, _boy * 1.8f), "NEAR MISS!\n");
+        }
+    }
+
+    void Carp(GameManager gm)
+    {
+        Vector3 temas = gm.SonKupYeri - _kamera.right * _yon * 0.5f;
+        Vector3 itme = _kamera.right * _yon;
+        _hiz = new Vector2(-_yon * 1.2f, 1.5f);
+        switch (_tur.etki)
+        {
+            case Etki.Kus:
+                SoundBox.instance.PlayOneShot(NamesOfSound.kus);
+                if (_efektler) _efektler.Sac(temas, 10, new Color(0.35f, 0.32f, 0.45f), 0.3f, 0.1f);
+                _donus = _yon * 420;
+                break;
+            case Etki.Balon:
+                SoundBox.instance.PlayOneShot(NamesOfSound.pat);
+                if (_efektler) _efektler.Sac(temas, 26, new Color(0.9f, 0.25f, 0.22f), 0.6f, 0.8f);
+                _donus = _yon * 160;
+                break;
+            case Etki.Ucak:
+                SoundBox.instance.PlayOneShot(NamesOfSound.patlama);
+                STTitresim.Yikilis();
+                if (_efektler) _efektler.Sac(temas, 40, new Color(1f, 0.55f, 0.12f), 0.8f, 2f);
+                PatlamaBaslat(temas);
+                _donus = -_yon * 220;
+                break;
+        }
+        _asama = Asama.Dusus;
+        _gecen = 0;
+        if (_tur.kup > 0) gm.KupKopar(_tur.kup, itme);
+    }
+
+    void Dusus(float dt)
+    {
+        // Hız ve yerçekimi cismin boyuna göre: kamera uzaklaşınca da aynı hızda düşüyor görünür
+        float olcek = Mathf.Max(1, _boy);
+        _hiz.y -= 5f * dt;
+        _yer += _hiz * olcek * dt;
+        _aci += _donus * dt;
+        if (_tur.etki == Etki.Ucak && _efektler && (_duman -= dt) <= 0)
+        {
+            _duman = 0.05f;
+            _efektler.Sac(_govde.transform.position, 2, new Color(0.3f, 0.3f, 0.34f), 0.2f * olcek, 0);
+        }
+        _govde.color = new Color(1, 1, 1, Mathf.Clamp01((2.4f - _gecen) * 2));
+        if (_gecen > 2.4f) Bitir();
+    }
+
+    void Ciz()
+    {
+        Transform t = _govde.transform;
+        t.position = _merkez + _kamera.right * _yer.x + _kamera.up * _yer.y - _kamera.forward * ONE_AL;
+        t.rotation = _kamera.rotation * Quaternion.Euler(0, 0, _aci);
+        float olcek = _boy / _govde.sprite.bounds.size.y;
+        // Patlayan balon büzülür
+        float en = _asama == Asama.Dusus && _tur.etki == Etki.Balon ? Mathf.Lerp(1, 0.45f, _gecen * 3) : 1;
+        t.localScale = new Vector3(olcek * en, olcek, 1);
+    }
+
+    void PatlamaBaslat(Vector3 yer)
+    {
+        _patlamaSayaci = 0;
+        _patlama.gameObject.SetActive(true);
+        _patlama.transform.position = yer - _kamera.forward * (ONE_AL + 0.3f);
+        _patlama.transform.localScale = Vector3.one * Mathf.Max(3f, _boy * 2f) / _patlamaKareleri[0].bounds.size.y;
+        PatlamaOynat(0);
+    }
+
+    void PatlamaOynat(float dt)
+    {
+        if (_patlamaSayaci < 0) return;
+        _patlamaSayaci += dt;
+        int k = (int)(_patlamaSayaci / PATLAMA_KARESI);
+        if (k >= _patlamaKareleri.Length)
+        {
+            _patlamaSayaci = -1;
+            _patlama.gameObject.SetActive(false);
+            return;
+        }
+        _patlama.sprite = _patlamaKareleri[k];
+        _patlama.transform.rotation = _kamera.rotation;
+    }
+
+    void Bitir()
+    {
+        _asama = Asama.Bekle;
+        _sayac = Random.Range(_aralikEnAz, _aralikEnCok);
+        _govde.gameObject.SetActive(false);
+        _txtUyari.gameObject.SetActive(false);
+    }
+}

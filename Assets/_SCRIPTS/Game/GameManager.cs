@@ -46,7 +46,7 @@ public class GameManager : MonoBehaviour
     DENGE _denge;
     OGRETICI _ogretici;
     COIN _coin;
-    int _yukseklikOdulu = 0;
+    int _yukseklikOdulu = 0, _blokMax = 1;
 
     Material _chosenMat;
     private void Awake()
@@ -230,7 +230,36 @@ public class GameManager : MonoBehaviour
     public void SetBlokMenusuAcik(bool v) { _blokMenusuAcik = v; ZamaniAyarla(); }
     void ZamaniAyarla() { Time.timeScale = _duraklatildi || _blokMenusuAcik ? 0 : 1; }
 
+    // Gökyüzü engeli çarptı: son konan küpler kopar, bir önceki küp yeniden son küp olur.
+    // Küpler iç içe olduğu için yalnız uçtan alınır; ortadan alınsa üstündekilerin hepsi giderdi.
+    public void KupKopar(int adet, Vector3 itme)
+    {
+        if (_oyunBitti) return;
+        adet = Mathf.Min(adet, _allCubesInScene.Count - 1);
+        if (adet <= 0) return;
+        // Coin ve parlama son küpün çocuğudur; onunla birlikte yok olmasın
+        if (_coin) _coin.Iptal();
+        if (_efektler) _efektler.KupKoptu(_cubeLast.transform.position);
+        for (int i = 0; i < adet; i++)
+        {
+            Cube kup = _allCubesInScene[_allCubesInScene.Count - 1];
+            _allCubesInScene.RemoveAt(_allCubesInScene.Count - 1);
+            kup.Kop(itme * UnityEngine.Random.Range(3f, 5f) + Vector3.up * UnityEngine.Random.Range(1f, 3f));
+        }
+        _cubeLast = _allCubesInScene[_allCubesInScene.Count - 1];
+        _cubeLast.YuzleriYenidenBak();
+        _rigiStructure.WakeUp();
+        _gecenSure = 0;
+        _counterAnimChange = GetSpeedAnimChange() - 0.4f;
+        _showAnimOfCube = true;
+        if (!_oyunBitti) UpdateScore();
+    }
+
     // PARAMETERS
+    public bool OyunSuruyor => !_oyunBitti;
+    public int Yukseklik => _heightMax;
+    public int BlokSayisi => _allCubesInScene.Count;
+    public Vector3 SonKupYeri => _cubeLast.transform.position;
     public bool SonKupMu(Cube cube) => !_oyunBitti && cube == _cubeLast;
     public void SetActiveBtnPause(bool v)
     {
@@ -241,6 +270,7 @@ public class GameManager : MonoBehaviour
     {
         int height = Convert.ToInt32(Math.Round(_cubeLast.gameObject.transform.position.y));
         _heightMax = height > _heightMax ? height : _heightMax;
+        _blokMax = Mathf.Max(_blokMax, _allCubesInScene.Count);
         _canvasUI.SetScore(_allCubesInScene.Count, _heightMax);
         UpdateCameraDistance();
         if (_arkaPlan) _arkaPlan.SetYukseklik(_heightMax);
@@ -305,7 +335,7 @@ public class GameManager : MonoBehaviour
         CANVAS_GAME_OVER_FREE oyunSonu = pencere.GetComponent<CANVAS_GAME_OVER_FREE>();
         if (_coin) oyunSonu.SetCoin(_coin.Toplanan, _yukseklikOdulu);
         oyunSonu.SetSkor(
-            _heightMax, _allCubesInScene.Count, KYTGameFree.GetBestHeight(), KYTGameFree.GetBestBlocks(), _heightMax > _eskiEnYuksek, _allCubesInScene.Count > _eskiEnCokBlok);
+            _heightMax, _blokMax, KYTGameFree.GetBestHeight(), KYTGameFree.GetBestBlocks(), _heightMax > _eskiEnYuksek, _blokMax > _eskiEnCokBlok);
     }
 
     // Tek katı cisim olan kuleyi ayrı ayrı küplere böler; her küp kulenin o noktadaki hızını korur

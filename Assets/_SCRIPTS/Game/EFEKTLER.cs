@@ -37,15 +37,30 @@ public class EFEKTLER : MonoBehaviour
 
     public void KuleDagildi(List<Cube> cubes, NameOfCubeMaterial malzeme)
     {
-        _tweenParlama.Kill();
-        if (_parlama)
-        {
-            _parlama.transform.SetParent(transform, false);
-            _parlama.gameObject.SetActive(false);
-        }
+        ParlamayiBirak();
         int adet = Mathf.Clamp(YIKILISTA_EN_COK_TOZ / Mathf.Max(1, cubes.Count), 1, 12);
         foreach (var cube in cubes) TozCikar(cube.transform.position, adet, TozRengi(malzeme), 0.6f);
         Sars(_sarsintiYikilis, 0.6f);
+    }
+
+    public void Sac(Vector3 yer, int adet, Color renk, float yayilma, float sarsinti)
+    {
+        TozCikar(yer, adet, renk, yayilma);
+        if (sarsinti > 0) Sars(sarsinti, 0.35f);
+    }
+
+    public void KupKoptu(Vector3 yer)
+    {
+        TozCikar(yer, 12, TozRengi(GameManager.instantiate.GetChozenNameOfCubeMaterial()), 0.5f);
+        ParlamayiBirak();
+    }
+
+    void ParlamayiBirak()
+    {
+        _tweenParlama.Kill();
+        if (!_parlama) return;
+        _parlama.transform.SetParent(transform, false);
+        _parlama.gameObject.SetActive(false);
     }
 
     public void CoinAlindi(Vector3 yer) { TozCikar(yer, 18, new Color(1f, 0.78f, 0.2f), 0.3f); }
