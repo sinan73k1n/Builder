@@ -35,10 +35,10 @@ public class Cube : MonoBehaviour
     }
 
     // Hazır kuleye konan küp: sensörle beklemez, yüzlerine gerekince YuzleriYenidenBak ile bakılır
-    public void YenidenKur(Vector3 localPos, Material material)
+    public void YenidenKur(Vector3 localPos, NameOfCubeMaterial ad)
     {
         _yenidenKuruldu = true;
-        SetParameters(localPos, material);
+        SetParameters(localPos, ad);
     }
 
     public void DetectedFace(FaceOfCube face) { _nullFaces.Remove(face); }
@@ -97,10 +97,9 @@ public class Cube : MonoBehaviour
         }
     }
 
-    public void SetParameters(Vector3 localPos,Material material)
+    public void SetParameters(Vector3 localPos, NameOfCubeMaterial ad)
     {
-        if(material)
-         SetMaterial( material);
+        SetMaterial(ad);
         transform.localPosition = localPos;
         transform.localRotation = Quaternion.Euler(0, 0, 0);
     }
@@ -112,9 +111,12 @@ public class Cube : MonoBehaviour
     }
 
 
-    public void SetMaterial(Material mat)
+    // Küpün bloğu: çarpmaya ne kadar dayanacağını da belirler
+    public NameOfCubeMaterial Ad { get; private set; } = NameOfCubeMaterial.Tugla;
+    public void SetMaterial(NameOfCubeMaterial ad)
     {
-        _meshRenderer.material = mat;
+        Ad = ad;
+        _meshRenderer.sharedMaterial = STResources.GetPlayerMaterial(ad);
     }
    void ActiveSensors()
     {

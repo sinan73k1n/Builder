@@ -26,20 +26,20 @@ public class EFEKTLER : MonoBehaviour
         }
     }
 
-    public void BlokKondu(Cube cube, NameOfCubeMaterial malzeme)
+    public void BlokKondu(Cube cube)
     {
         // Yeni küp öncekinin çocuğudur → temas yüzü ikisinin tam ortası
         Vector3 temas = (cube.transform.position + cube.transform.parent.position) / 2f;
-        TozCikar(temas, 14, TozRengi(malzeme), 0.45f);
+        TozCikar(temas, 14, TozRengi(cube.Ad), 0.45f);
         Parla(cube.transform);
         Sars(_sarsintiYerlesme, 0.15f);
     }
 
-    public void KuleDagildi(List<Cube> cubes, NameOfCubeMaterial malzeme)
+    public void KuleDagildi(List<Cube> cubes)
     {
         ParlamayiBirak();
         int adet = Mathf.Clamp(YIKILISTA_EN_COK_TOZ / Mathf.Max(1, cubes.Count), 1, 12);
-        foreach (var cube in cubes) TozCikar(cube.transform.position, adet, TozRengi(malzeme), 0.6f);
+        foreach (var cube in cubes) TozCikar(cube.transform.position, adet, TozRengi(cube.Ad), 0.6f);
         Sars(_sarsintiYikilis, 0.6f);
     }
 
@@ -51,9 +51,9 @@ public class EFEKTLER : MonoBehaviour
 
     public void Buz(Vector3 yer) { TozCikar(yer, 24, new Color(0.6f, 0.92f, 1f), 0.7f); }
 
-    public void KupKoptu(Vector3 yer)
+    public void KupKoptu(Vector3 yer, NameOfCubeMaterial ad)
     {
-        TozCikar(yer, 12, TozRengi(GameManager.instantiate.GetChozenNameOfCubeMaterial()), 0.5f);
+        TozCikar(yer, 12, TozRengi(ad), 0.5f);
         ParlamayiBirak();
     }
 

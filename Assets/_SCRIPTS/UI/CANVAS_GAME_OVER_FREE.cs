@@ -12,7 +12,7 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
     [SerializeField] CanvasGroup _grup;
     [SerializeField] TMP_Text _txtCoinKazanc, _txtCoinToplam;
     [SerializeField] GameObject _elmasKutu;
-    [SerializeField] TMP_Text _txtElmasKazanc, _txtSandik;
+    [SerializeField] TMP_Text _txtElmasKazanc, _txtSandik, _txtGorev;
     [Tooltip("Reklamla ikiye katla: reklam gelene kadar prefab'da gizli")]
     [SerializeField] Button _btnX2;
     int _coinKazanc;
@@ -41,6 +41,10 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
         bool rekor = rekorYukseklik || rekorBlok;
         _txtSandik.gameObject.SetActive(!KYTSandik.Bitti);
         _txtSandik.text = "NEXT CHEST AT HEIGHT " + KYTSandik.SiradakiKat;
+        var gunluk = KYTGorev.Getir(false);
+        bool odul = KYTGorev.OdulVar(false) || KYTGorev.OdulVar(true);
+        _txtGorev.text = odul ? "TASK REWARD WAITING IN THE MENU!" : "TODAY'S TASKS: " + gunluk.gorevler.FindAll(g => g.Bitti).Count + "/" + gunluk.gorevler.Count;
+        _txtGorev.color = odul ? Color.white : _txtSandik.color;
         if (rekor) SoundBox.instance.PlayOneShot(NamesOfSound.KazandiTada);
         if (_txtBaslik)
         {

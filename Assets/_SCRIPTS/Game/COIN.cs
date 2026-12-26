@@ -68,6 +68,7 @@ public class COIN : MonoBehaviour
         {
             Vector3 yer = _para.position;
             Kaldir(0);
+            KYTGorev.CoinAlindi();
             if (_elmasMi) ElmasKazan(yer, onYazi);
             else Kazan(_deger, yer, onYazi + (_renk < 0 ? "" : "x" + KYTYukseltme.RenkCarpani(_renk) + "\n"), _renk);
         }

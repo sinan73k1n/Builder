@@ -27,6 +27,7 @@ public class GameManager : MonoBehaviour
     [Header("-------------")]
     [SerializeField] NameOfCubeMaterial[] _namesOfCubeMat;
     NameOfCubeMaterial _chosenNameOfCubeMat;
+    readonly Dictionary<NameOfCubeMaterial, int> _kullanilan = new Dictionary<NameOfCubeMaterial, int>(); // bu oyunda konan
     Cube _cubeLast;
     List<Cube> _allCubesInScene = new List<Cube>();
     bool _showAnimOfCube = false;
@@ -54,11 +55,10 @@ public class GameManager : MonoBehaviour
     // Devam etme: dağılan kulenin küp yerleri (kuleye göre), malzemeleri ve etrafa saçılan küpler
     const float DEVAM_PAYI = 0.12f; // yeniden kurulan kule devrilme sınırına en çok bu kadar yakın olabilir
     readonly List<Vector3> _yikilanYerler = new List<Vector3>();
-    readonly List<Material> _yikilanMalzeme = new List<Material>();
+    readonly List<NameOfCubeMaterial> _yikilanMalzeme = new List<NameOfCubeMaterial>();
     readonly List<GameObject> _dagilan = new List<GameObject>();
     bool _devamEdildi = false;
 
-    Material _chosenMat;
     private void Awake()
     {
         instantiate = this;
@@ -80,8 +80,8 @@ public class GameManager : MonoBehaviour
         _rigiStructure = _structure.GetComponent<Rigidbody>();
 
         _chosenNameOfCubeMat = KYTGameFree.GetChosenMaterial();
-        _chosenMat = STResources.GetPlayerMaterial(_chosenNameOfCubeMat);
-       
+        // Geçen oyunda biten blokla başlanmaz; seçim kayıtta durur, paket alınınca geri gelir
+        if (BlokHakki(_chosenNameOfCubeMat) == 0) _chosenNameOfCubeMat = NameOfCubeMaterial.Tugla;
 
     }
 
@@ -97,7 +97,7 @@ public class GameManager : MonoBehaviour
 
     IEnumerator StartCor()
     {
-        _cubeLast.SetMaterial(_chosenMat);
+        _cubeLast.SetMaterial(NameOfCubeMaterial.Tugla); // ilk küp ve hazır kule stoktan gitmez
         if (KYTYukseltme.BaslangicKati > 0) HazirBasla(KYTYukseltme.BaslangicKati);
         _rigiStructure.useGravity = true;
         _rigiStructure.isKinematic = false;
@@ -120,6 +120,7 @@ public class GameManager : MonoBehaviour
 
     private void OnApplicationPause(bool pause)
     {
+        if (pause) KYTGorev.Kaydet();
         // Telefon çalınca / uygulama arkaya alınınca süre oyuncunun aleyhine işlemesin
         if (pause && !_oyunBitti && !_duraklatildi && !_blokMenusuAcik && !_sandikAcik)
         {
@@ -200,8 +201,7 @@ public class GameManager : MonoBehaviour
         GameObject go = Instantiate(_cloneCube, _cubeLast.transform);
         _cubeLast = go.GetComponent<Cube>();
 
-       // _chosenMat = STResources.GetPlayerMaterial(_chosenNameOfCubeMat);
-        _cubeLast.SetParameters(locPos,_chosenMat);
+        _cubeLast.SetParameters(locPos, _chosenNameOfCubeMat);
 
         _allCubesInScene.Add(_cubeLast);
         _rigiStructure.useGravity = true;
@@ -215,9 +215,41 @@ public class GameManager : MonoBehaviour
         float nota = _heightMax > oncekiYukseklik ? NOTALAR[_heightMax % NOTALAR.Length] : 0.8f;
         SoundBox.instance.PlayPerdeli(NamesOfSound.craft, nota);
         STTitresim.Yerlesme();
-        if (_efektler) _efektler.BlokKondu(_cubeLast, _chosenNameOfCubeMat);
+        if (_efektler) _efektler.BlokKondu(_cubeLast);
         if (_coin) _coin.BlokKondu(_cubeLast, _heightMax);
+        KYTGorev.BlokKondu(_cubeLast.Ad, _heightMax);
+        if (KYTGorev.YeniBiten()) Yazi("TASK DONE!");
+        StoktanDus(_cubeLast.Ad);
+    }
 
+    // Bu oyunda bu bloktan daha kaç tane konabilir: elindeki stok ve oyun sınırından küçüğü
+    public int BlokHakki(NameOfCubeMaterial ad) =>
+        KYTBlok.Sinirsiz(ad) ? int.MaxValue : Mathf.Min(KYTBlok.Stok(ad), KYTBlok.OyunSiniri(ad) - Kullanilan(ad));
+    public int Kullanilan(NameOfCubeMaterial ad) => _kullanilan.TryGetValue(ad, out int n) ? n : 0;
+
+    // Blok bitince oyun durmaz: tuğlaya geçilir ve sebebi yazar
+    void StoktanDus(NameOfCubeMaterial ad)
+    {
+        _kullanilan[ad] = Kullanilan(ad) + 1;
+        KYTBlok.Kullan(ad);
+        if (BlokHakki(ad) <= 0)
+        {
+            string isim = KYTGameFree.GetGorunenAd(ad);
+            Yazi(KYTBlok.Stok(ad) == 0 ? "OUT OF " + isim : isim + " LIMIT\n" + KYTBlok.OyunSiniri(ad) + " PER GAME");
+            SoundBox.instance.PlayOneShot(NamesOfSound.uyari);
+            _chosenNameOfCubeMat = NameOfCubeMaterial.Tugla;
+        }
+        CANVAS_CHANGE_CUBE.instantiate.SetSecili(_chosenNameOfCubeMat);
+    }
+
+    // Çarpan tehdidin gücü uçtan başlayarak harcanır; her küp kendi sağlamlığı kadarını karşılar
+    public int KopacakKup(int guc)
+    {
+        float kalan = guc / (float)ENGELLER.EN_GUCLU;
+        int adet = 0;
+        for (int i = _allCubesInScene.Count - 1; i > 0 && kalan > 0.001f; i--, adet++)
+            kalan -= 1f / KYTBlok.Dayanik(_allCubesInScene[i].Ad);
+        return adet;
     }
 
     
@@ -261,7 +293,7 @@ public class GameManager : MonoBehaviour
         if (adet <= 0) return kopan;
         // Coin ve parlama son küpün çocuğudur; onunla birlikte yok olmasın
         if (_coin) _coin.Iptal();
-        if (_efektler) _efektler.KupKoptu(_cubeLast.transform.position);
+        if (_efektler) _efektler.KupKoptu(_cubeLast.transform.position, _cubeLast.Ad);
         for (int i = 0; i < adet; i++)
         {
             Cube kup = _allCubesInScene[_allCubesInScene.Count - 1];
@@ -352,10 +384,10 @@ public class GameManager : MonoBehaviour
     public NameOfCubeMaterial GetChozenNameOfCubeMaterial() => _chosenNameOfCubeMat;
     public void SetChosenMaterial(NameOfCubeMaterial ad)
     {
+        if (BlokHakki(ad) <= 0) return;
         KYTGameFree.SetChosenMaterial(ad);
         PlayerPrefs.Save();
         _chosenNameOfCubeMat = ad;
-        _chosenMat = STResources.GetPlayerMaterial(ad);
         CANVAS_CHANGE_CUBE.instantiate.SetSecili(ad);
     }
 
@@ -366,7 +398,8 @@ public class GameManager : MonoBehaviour
         // Yıkılırken alandan çıkan her küp buraya gelir; oyun bir kez biter
         if (_oyunBitti) return;
         _oyunBitti = true;
-        PlayerPrefs.Save();
+        if (!_devamEdildi) KYTGorev.OyunBitti(_blokMax);
+        KYTGorev.Kaydet();
         if (_coin) _yukseklikOdulu = _coin.Bitir(_heightMax);
         // Devam edilen oyunda yalnız artan kısım eklenir
         int elmas = KYTElmas.OyunOdulu(_heightMax, _heightMax > _eskiEnYuksek);
@@ -421,7 +454,7 @@ public class GameManager : MonoBehaviour
     {
         SoundBox.instance.PlayOneShot(NamesOfSound.patlama);
         STTitresim.Yikilis();
-        if (_efektler) _efektler.KuleDagildi(_allCubesInScene, _chosenNameOfCubeMat);
+        if (_efektler) _efektler.KuleDagildi(_allCubesInScene);
 
         _yikilanYerler.Clear();
         _yikilanMalzeme.Clear();
@@ -430,7 +463,7 @@ public class GameManager : MonoBehaviour
         {
             Vector3 yer = _structure.transform.InverseTransformPoint(kup.transform.position);
             _yikilanYerler.Add(new Vector3(Mathf.Round(yer.x), Mathf.Round(yer.y), Mathf.Round(yer.z)));
-            _yikilanMalzeme.Add(kup.GetComponent<MeshRenderer>().sharedMaterial);
+            _yikilanMalzeme.Add(kup.Ad);
             _dagilan.Add(kup.gameObject);
         }
 
@@ -487,12 +520,12 @@ public class GameManager : MonoBehaviour
         for (int i = 1; i <= kat; i++) yerler.Add(Vector3.up * i);
         _cubeLast.gameObject.SetActive(false);
         Destroy(_cubeLast.gameObject);
-        KuleKur(yerler, yerler.ConvertAll(_ => _chosenMat));
+        KuleKur(yerler, yerler.ConvertAll(_ => NameOfCubeMaterial.Tugla));
         if (_coin) _coin.HazirKat(kat);
     }
 
     // Verilen yerlere sırayla küp koyar. Süre, oyuncu ilk küpünü koyana kadar işlemez.
-    void KuleKur(List<Vector3> yerler, List<Material> malzeme)
+    void KuleKur(List<Vector3> yerler, List<NameOfCubeMaterial> malzeme)
     {
         _rigiStructure.isKinematic = true;
         _structure.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);

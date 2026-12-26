@@ -11,6 +11,9 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
     [SerializeField] GameObject _pencere;
     [SerializeField] Button _btnAc, _btnKapat, _btnDisari;
     [SerializeField] KUP_SIMGE _ikon;
+    [Tooltip("Düğmedeki kalan adet; tuğlada gizli")]
+    [SerializeField] GameObject _rozet;
+    [SerializeField] TMPro.TMP_Text _txtKalan;
     [Header("Liste: satır örneği gizli durur, her blok için çoğaltılır")]
     [SerializeField] BtnMenuChanger _satir;
     [SerializeField] RectTransform _kutu, _liste;
@@ -84,7 +87,8 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
 
     void Sec(NameOfCubeMaterial ad)
     {
-        SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
+        bool var = GameManager.instantiate.BlokHakki(ad) > 0;
+        SoundBox.instance.PlayOneShot(var ? NamesOfSound.clickUI : NamesOfSound.fail);
         GameManager.instantiate.SetChosenMaterial(ad);
     }
 
@@ -92,6 +96,8 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
     {
         _secili = ad;
         _ikon.SetDesen(STResources.GetPlayerMaterialSprite(ad).texture);
-        foreach (var satir in _satirlar) satir.SetSecili(satir._currentMaterialName == ad);
+        _rozet.SetActive(!KYTBlok.Sinirsiz(ad));
+        _txtKalan.text = "" + GameManager.instantiate.BlokHakki(ad);
+        if (_pencere.activeSelf) foreach (var satir in _satirlar) satir.SetSecili(satir._currentMaterialName == ad);
     }
 }

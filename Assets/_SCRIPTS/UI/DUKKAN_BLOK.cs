@@ -3,37 +3,46 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-// Dükkândaki tek blok kartı: alınmadıysa fiyatı, alındıysa USE / IN USE yazar.
+// Dükkândaki tek blok satırı: güç, stok, oyun sınırı. Sağdaki düğme önce kilidi, sonra paketi satın alır;
+// küpün altındaki küçük düğme bloğu seçer.
 public class DUKKAN_BLOK : MonoBehaviour
 {
     [SerializeField] KUP_SIMGE _kup;
-    [SerializeField] TMP_Text _txtAd, _txtDugme;
-    [SerializeField] Button _btn;
+    [SerializeField] TMP_Text _txtAd, _txtAciklama, _txtFiyat, _txtPaket, _txtSec;
+    [SerializeField] Button _btnAl, _btnSec;
     [SerializeField] Image _imgPara;
-    [SerializeField] Color _renkKullan = new Color(0.32f, 0.6f, 0.9f), _renkSecili = new Color(0.36f, 0.4f, 0.62f);
+    [SerializeField] RectTransform _guc;
+    [SerializeField] Color _renkKullan = new Color(0.32f, 0.6f, 0.9f), _renkSecili = new Color(0.36f, 0.7f, 0.36f);
 
     NameOfCubeMaterial _ad;
 
-    public void Kur(NameOfCubeMaterial ad, Action<DUKKAN_BLOK, NameOfCubeMaterial> dokunuldu)
+    public void Kur(NameOfCubeMaterial ad, Action<DUKKAN_BLOK, NameOfCubeMaterial> al, Action<NameOfCubeMaterial> sec)
     {
         _ad = ad;
         _kup.SetDesen(STResources.GetPlayerMaterialSprite(ad).texture);
         _txtAd.text = KYTGameFree.GetGorunenAd(ad);
-        _btn.onClick.AddListener(() => dokunuldu(this, _ad));
+        _guc.anchorMax = new Vector2((float)KYTBlok.Guc(ad) / KYTBlok.EnCokGuc, 1);
+        _btnAl.onClick.AddListener(() => al(this, _ad));
+        _btnSec.onClick.AddListener(() => sec(_ad));
     }
 
     public Transform Kup => _kup.transform;
 
-    public void Yaz(Sprite para, Color alinir, Color yetmez)
+    public void Yaz(Sprite coin, Sprite elmas, Color alinir, Color yetmez)
     {
-        bool var = KYTBlok.Var(_ad), secili = KYTGameFree.GetChosenMaterial() == _ad;
-        int fiyat = KYTBlok.Fiyat(_ad);
-        _imgPara.gameObject.SetActive(!var);
-        _imgPara.sprite = para;
-        _txtDugme.text = !var ? "" + fiyat : secili ? "IN USE" : "USE";
-        // Fiyat simgenin sağında, yazı düğmenin ortasında
-        _txtDugme.rectTransform.anchoredPosition = new Vector2(var ? 0 : 26, 0);
-        int cuzdan = KYTBlok.ElmasIster(_ad) ? KYTElmas.Toplam : KYTCoin.Toplam;
-        _btn.image.color = !var ? (cuzdan >= fiyat ? alinir : yetmez) : secili ? _renkSecili : _renkKullan;
+        bool var = KYTBlok.Var(_ad), sinirsiz = KYTBlok.Sinirsiz(_ad), secili = KYTGameFree.GetChosenMaterial() == _ad;
+        bool elmasla = !var && KYTBlok.ElmasIster(_ad);
+        int fiyat = var ? KYTBlok.PaketFiyati(_ad) : KYTBlok.Fiyat(_ad);
+
+        _txtAciklama.text = sinirsiz ? "FREE, NO LIMIT" :
+            (var ? "STOCK " + KYTBlok.Stok(_ad) : "LOCKED") + "\nMAX " + KYTBlok.OyunSiniri(_ad) + " PER GAME";
+        _btnAl.gameObject.SetActive(!sinirsiz);
+        _imgPara.sprite = elmasla ? elmas : coin;
+        _txtFiyat.text = "" + fiyat;
+        _txtPaket.text = var ? "BUY " + KYTBlok.Paket(_ad) : "UNLOCK";
+        _btnAl.image.color = (elmasla ? KYTElmas.Toplam : KYTCoin.Toplam) >= fiyat ? alinir : yetmez;
+        _btnSec.gameObject.SetActive(var);
+        _btnSec.image.color = secili ? _renkSecili : _renkKullan;
+        _txtSec.text = secili ? "IN USE" : "USE";
     }
 }

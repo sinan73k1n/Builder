@@ -23,7 +23,7 @@ public class ENGELLER : MonoBehaviour
         [Tooltip("Geliş yüksekliği, kendi boyunun katı; eksi = aşağıdan")] public float gelisAz = 0.3f, gelisCok = 1f;
         [Tooltip("Düz çizgide, burnu gittiği yöne dönük (roket, göktaşı)")] public bool dalis = false;
         [Range(0f, 1f)] public float carpmaSansi = 0.4f;
-        [Tooltip("Çarpınca götürdüğü küp")] public int kup = 0;
+        [Tooltip("Gücü: hepsi tuğlaysa götürdüğü küp. Sağlam bloktan daha azını götürür")] public int kup = 0;
         [Tooltip("Sıyırıp geçince verdiği coin; 0 = zararsız, uyarı da çıkmaz")] public int odul = 0;
     }
 
@@ -31,6 +31,7 @@ public class ENGELLER : MonoBehaviour
 
     const float KARE_SURESI = 0.14f, PATLAMA_KARESI = 0.07f;
     const float ONE_AL = 1.2f;      // kulenin önünden geçsin
+    public const int EN_GUCLU = 10; // uzay gemisi; KYTBlok.DAYANIK buna göre
     const float SIYIRMA = 0.9f;     // kulenin ucuyla arada kalan boşluk (küp)
     const float UFO_YUKSEKLIK = 2.6f, ISIN_BASI = 0.4f;
     const int KALAN_EN_AZ = 3;      // bundan küçük kuleye dokunulmaz
@@ -120,7 +121,7 @@ public class ENGELLER : MonoBehaviour
         Tur secilen = null;
         int aday = 0;
         foreach (var t in _turler)
-            if (gm.Yukseklik >= t.enAz && gm.Yukseklik < t.enCok && gm.BlokSayisi >= t.kup + KALAN_EN_AZ && Random.Range(0, ++aday) == 0) secilen = t;
+            if (gm.Yukseklik >= t.enAz && gm.Yukseklik < t.enCok && gm.BlokSayisi >= gm.KopacakKup(t.kup) + KALAN_EN_AZ && Random.Range(0, ++aday) == 0) secilen = t;
         if (secilen != null) Baslat(secilen, Random.value < secilen.carpmaSansi);
     }
 
@@ -128,8 +129,7 @@ public class ENGELLER : MonoBehaviour
     {
         _tur = tur;
         _carpacak = carpacak;
-        // Gemi yanda bekler; sağda blok düğmesinin arkasında kalırdı → hep soldan gelir
-        _yon = tur.etki == Etki.Gemi || Random.value < 0.5f ? 1 : -1;
+        _yon = Random.value < 0.5f ? 1 : -1;
         _merkez = GameManager.instantiate.SonKupYeri;
         _gecen = 0;
         if (tur.odul > 0)
@@ -221,6 +221,7 @@ public class ENGELLER : MonoBehaviour
     void Siyirdi(GameManager gm)
     {
         _asama = Asama.Gecis;
+        if (_tur.odul > 0) KYTGorev.Siyrildi();
         // Yazı geçen şeyin ve kulenin ucunun altında çıkar, sıradaki küpü kapatmaz
         if (_tur.odul > 0 && _coin) _coin.Kazan(_tur.odul, gm.SonKupYeri - _kamera.up * Mathf.Max(3f, _boy * 1.8f), "NEAR MISS!\n");
     }
@@ -359,8 +360,8 @@ public class ENGELLER : MonoBehaviour
     // Güçlendirilmiş küpler tutunabilir
     List<Cube> Kopar(GameManager gm, Vector3 itme)
     {
-        int kopan = KYTYukseltme.KopanKup(_tur.kup);
-        if (kopan < _tur.kup) gm.Yazi("STRONG!\n" + (_tur.kup - kopan) + " SAVED");
+        int adet = gm.KopacakKup(_tur.kup), kopan = KYTYukseltme.KopanKup(adet);
+        gm.Yazi((kopan < adet ? "STRONG! " + (adet - kopan) + " SAVED\n" : "") + (kopan == 0 ? "" : "-" + kopan + (kopan == 1 ? " BLOCK" : " BLOCKS")));
         return gm.KupKopar(kopan, itme);
     }
 
