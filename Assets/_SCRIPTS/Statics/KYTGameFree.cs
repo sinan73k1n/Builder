@@ -49,21 +49,13 @@ public class KYTGameFree : MonoBehaviour
     public static NameOfCubeMaterial GetChosenMaterial()
     {
         string temp = PlayerPrefs.GetString(GAME_FREE_CHOSEN_MATERIAL);
-        foreach (var ad in KYTBlok.SATILAN)
+        foreach (var ad in KYTBlok.HEPSI)
             if (temp == ad.ToString() && KYTBlok.Var(ad)) return ad;
-
-        switch (temp)
-        {
-
-            case "Kutuk": return NameOfCubeMaterial.Kutuk;
-            case "Agac2": return NameOfCubeMaterial.Agac2;
-            case "Ytong": return NameOfCubeMaterial.Ytong;
-            case "Tugla":
-            default:
-                return NameOfCubeMaterial.Tugla;
-            
-        }
+        return NameOfCubeMaterial.Tugla;
     }
+
+    public static bool OynanmisMi() => PlayerPrefs.HasKey(GAME_FREE_BEST_HEIGHT) || PlayerPrefs.HasKey(GAME_FREE_CHOSEN_MATERIAL);
+
     public static void SetChosenMaterial(NameOfCubeMaterial mat) { PlayerPrefs.SetString(GAME_FREE_CHOSEN_MATERIAL, mat.ToString()); }
 
     public static int GetBestHeight()=> PlayerPrefs.GetInt(GAME_FREE_BEST_HEIGHT, 0);

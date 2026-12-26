@@ -50,7 +50,7 @@ public class CANVAS_DUKKAN : MonoBehaviour
                 SekmeAc(no);
             });
         }
-        for (int i = 0; i < _bloklar.Length; i++) _bloklar[i].Kur(KYTBlok.SATILAN[i], BlokDokunuldu);
+        for (int i = 0; i < _bloklar.Length; i++) _bloklar[i].Kur(KYTBlok.HEPSI[i], BlokDokunuldu);
         _btnGeri.onClick.AddListener(Kapat);
         SandikOdul[] satir = { SandikOdul.Bomba, SandikOdul.Zaman, SandikOdul.Radar, SandikOdul.Toprak, SandikOdul.Sure, SandikOdul.Blok };
         for (int i = 0; i < satir.Length; i++)
@@ -148,7 +148,7 @@ public class CANVAS_DUKKAN : MonoBehaviour
         FiyatYaz(_txtSureFiyat, _imgSurePara, KYTSure.Bitti, KYTSure.Fiyat);
         _btnSure.image.color = !KYTSure.Bitti && KYTCoin.Toplam >= KYTSure.Fiyat ? _renkAlinir : _renkYetmez;
         for (int i = 0; i < _bloklar.Length; i++)
-            _bloklar[i].Yaz(KYTBlok.ElmasIster(KYTBlok.SATILAN[i]) ? _resimElmas : _resimCoin, _renkAlinir, _renkYetmez);
+            _bloklar[i].Yaz(KYTBlok.ElmasIster(KYTBlok.HEPSI[i]) ? _resimElmas : _resimCoin, _renkAlinir, _renkYetmez);
         for (int i = 0; i < _btnAl.Length; i++)
         {
             Esya e = (Esya)i;

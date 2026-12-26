@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Blok seçme penceresi. Karta dokununca blok hemen seçilir ve kaydedilir; pencere açıkken oyun durur.
+// Oyun içinde blok seçme penceresi: oyuncunun blokları alt alta, liste uzayınca kayar.
+// Burada yalnız seçilir, satın alma ana menüdeki dükkândadır. Pencere açıkken oyun durur.
 public class CANVAS_CHANGE_CUBE : MonoBehaviour
 {
     public static CANVAS_CHANGE_CUBE instantiate;
@@ -10,43 +11,25 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
     [SerializeField] GameObject _pencere;
     [SerializeField] Button _btnAc, _btnKapat, _btnDisari;
     [SerializeField] KUP_SIMGE _ikon;
-    [SerializeField] BtnMenuChanger[] _kartlar;
+    [Header("Liste: satır örneği gizli durur, her blok için çoğaltılır")]
+    [SerializeField] BtnMenuChanger _satir;
+    [SerializeField] RectTransform _kutu, _liste;
+    [SerializeField] ScrollRect _kaydirma;
 
-    // Baştaki dört kart büyük durur; dükkândan blok gelince hepsi 3 sütuna küçülür
-    const float KUCUK = 0.68f, KART_EN = 288, KART_BOY = 350, UST = 345;
-    readonly List<BtnMenuChanger> _hepsi = new List<BtnMenuChanger>();
+    // CERCEVE: başlık + alt yazı payı. Kutu blok sayısı kadar uzar, GORUNEN satırdan sonra liste kayar.
+    const float SATIR = 178, CERCEVE = 300, GORUNEN = 5.4f;
+
+    readonly List<BtnMenuChanger> _satirlar = new List<BtnMenuChanger>();
+    NameOfCubeMaterial _secili;
 
     private void Awake()
     {
         instantiate = this;
         _pencere.SetActive(false);
+        _satir.gameObject.SetActive(false);
         _btnAc.onClick.AddListener(Ac);
         _btnKapat.onClick.AddListener(Kapat);
         _btnDisari.onClick.AddListener(Kapat);
-        foreach (var kart in _kartlar) kart.Kur(Sec);
-        _hepsi.AddRange(_kartlar);
-        KartlariDiz();
-    }
-
-    // Yalnız oyuncuda olan bloklar görünür; oyun sırasında sandıktan çıkan da pencere açılınca eklenir
-    void KartlariDiz()
-    {
-        foreach (var ad in KYTBlok.SATILAN)
-        {
-            if (!KYTBlok.Var(ad) || _hepsi.Exists(k => k._currentMaterialName == ad)) continue;
-            BtnMenuChanger kart = Instantiate(_kartlar[0], _kartlar[0].transform.parent);
-            kart._currentMaterialName = ad;
-            kart.Kur(Sec);
-            kart.SetSecili(false);
-            _hepsi.Add(kart);
-        }
-        if (_hepsi.Count <= _kartlar.Length) return;
-        for (int i = 0; i < _hepsi.Count; i++)
-        {
-            var r = (RectTransform)_hepsi[i].transform;
-            r.localScale = Vector3.one * KUCUK;
-            r.anchoredPosition = new Vector2((i % 3 - 1) * KART_EN, -UST - i / 3 * KART_BOY);
-        }
     }
 
     private void OnDisable() { GERI_TUSU.Cikar(this); }
@@ -56,8 +39,39 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
         SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
         GameManager.instantiate.SetBlokMenusuAcik(true);
         GERI_TUSU.Ekle(this, Kapat);
-        KartlariDiz();
+        ListeyiKur();
         _pencere.SetActive(true);
+    }
+
+    // Her açılışta bakılır: oyun sırasında sandıktan blok çıkmış olabilir
+    void ListeyiKur()
+    {
+        int sira = 0, seciliSira = 0;
+        foreach (var ad in KYTBlok.HEPSI)
+        {
+            if (!KYTBlok.Var(ad)) continue;
+            BtnMenuChanger satir = _satirlar.Find(s => s._currentMaterialName == ad);
+            if (!satir)
+            {
+                satir = Instantiate(_satir, _liste);
+                satir._currentMaterialName = ad;
+                satir.Kur(Sec);
+                satir.gameObject.SetActive(true);
+                _satirlar.Add(satir);
+            }
+            satir.SetSecili(ad == _secili);
+            ((RectTransform)satir.transform).anchoredPosition = new Vector2(0, -(sira + 0.5f) * SATIR);
+            if (ad == _secili) seciliSira = sira;
+            sira++;
+        }
+        float gorunen = Mathf.Min(sira, GORUNEN) * SATIR, toplam = sira * SATIR;
+        _kutu.sizeDelta = new Vector2(_kutu.sizeDelta.x, CERCEVE + gorunen);
+        _liste.sizeDelta = new Vector2(_liste.sizeDelta.x, toplam);
+        _kaydirma.vertical = toplam > gorunen + 1;
+        _kaydirma.velocity = Vector2.zero;
+        // Seçili blok görünür olsun
+        float kay = Mathf.Clamp((seciliSira + 0.5f) * SATIR - gorunen / 2, 0, toplam - gorunen);
+        _liste.anchoredPosition = new Vector2(_liste.anchoredPosition.x, kay);
     }
 
     void Kapat()
@@ -76,7 +90,8 @@ public class CANVAS_CHANGE_CUBE : MonoBehaviour
 
     public void SetSecili(NameOfCubeMaterial ad)
     {
+        _secili = ad;
         _ikon.SetDesen(STResources.GetPlayerMaterialSprite(ad).texture);
-        foreach (var kart in _hepsi) kart.SetSecili(kart._currentMaterialName == ad);
+        foreach (var satir in _satirlar) satir.SetSecili(satir._currentMaterialName == ad);
     }
 }
