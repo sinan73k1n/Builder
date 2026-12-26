@@ -12,7 +12,7 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
     [SerializeField] CanvasGroup _grup;
     [SerializeField] TMP_Text _txtCoinKazanc, _txtCoinToplam;
     [SerializeField] GameObject _elmasKutu;
-    [SerializeField] TMP_Text _txtElmasKazanc;
+    [SerializeField] TMP_Text _txtElmasKazanc, _txtSandik;
     [Tooltip("Reklamla ikiye katla: reklam gelene kadar prefab'da gizli")]
     [SerializeField] Button _btnX2;
     int _coinKazanc;
@@ -39,6 +39,8 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
     public void SetSkor(int yukseklik, int blok, int enYuksek, int enCokBlok, bool rekorYukseklik, bool rekorBlok)
     {
         bool rekor = rekorYukseklik || rekorBlok;
+        _txtSandik.gameObject.SetActive(!KYTSandik.Bitti);
+        _txtSandik.text = "NEXT CHEST AT HEIGHT " + KYTSandik.SiradakiKat;
         if (rekor) SoundBox.instance.PlayOneShot(NamesOfSound.KazandiTada);
         if (_txtBaslik)
         {

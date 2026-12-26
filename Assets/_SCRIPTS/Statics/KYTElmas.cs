@@ -31,6 +31,7 @@ public static class KYTElmas
 
     // Oyun sonu: 20. katta 1, sonraki her 10 katta 1 daha; yükseklik rekoru ayrıca ödüllü
     // (ilk oyunlarda rekor her elde kırılır, bu yüzden 10. kattan aşağısı sayılmaz)
-    public static int OyunOdulu(int yukseklik, bool rekor) =>
+    // Elmas sandığı açılana kadar kazanılmaz
+    public static int OyunOdulu(int yukseklik, bool rekor) => !KYTSandik.Acik(SandikOdul.Elmas) ? 0 :
         Mathf.Max(0, yukseklik / 10 - 1) + (rekor && yukseklik >= REKOR_EN_AZ_KAT ? REKOR_ODULU : 0);
 }

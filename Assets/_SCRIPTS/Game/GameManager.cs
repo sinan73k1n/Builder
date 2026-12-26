@@ -29,7 +29,7 @@ public class GameManager : MonoBehaviour
     Cube _cubeLast;
     List<Cube> _allCubesInScene = new List<Cube>();
     bool _showAnimOfCube = false;
-    bool _oyunBitti = false, _duraklatildi = false, _blokMenusuAcik = false, _zamanDurdu = false;
+    bool _oyunBitti = false, _duraklatildi = false, _blokMenusuAcik = false, _sandikAcik = false, _zamanDurdu = false;
     float _gecenSure = 0;
 
     
@@ -47,6 +47,7 @@ public class GameManager : MonoBehaviour
     OGRETICI _ogretici;
     COIN _coin;
     ENGELLER _engeller;
+    SANDIK _sandik;
     int _yukseklikOdulu = 0, _elmasOdulu = 0, _blokMax = 1;
 
     Material _chosenMat;
@@ -63,6 +64,7 @@ public class GameManager : MonoBehaviour
         _ogretici = FindObjectOfType<OGRETICI>();
         _coin = FindObjectOfType<COIN>();
         _engeller = FindObjectOfType<ENGELLER>();
+        _sandik = FindObjectOfType<SANDIK>();
         _enGenis = Mathf.Max(0, (KYTZemin.Yaricap() - 2.2f) * 2.5f); // büyütülmüş zemin haritanın üstüne taşmasın
         _eskiEnYuksek = KYTGameFree.GetBestHeight();
         _eskiEnCokBlok = KYTGameFree.GetBestBlocks();
@@ -110,7 +112,7 @@ public class GameManager : MonoBehaviour
     private void OnApplicationPause(bool pause)
     {
         // Telefon çalınca / uygulama arkaya alınınca süre oyuncunun aleyhine işlemesin
-        if (pause && !_oyunBitti && !_duraklatildi && !_blokMenusuAcik)
+        if (pause && !_oyunBitti && !_duraklatildi && !_blokMenusuAcik && !_sandikAcik)
         {
             SetActiveBtnPause(false);
             ButtonPause();
@@ -237,7 +239,8 @@ public class GameManager : MonoBehaviour
     // Duraklat penceresi ve blok menüsü ayrı ayrı sayılır: biri kapanınca diğeri açıksa oyun durmaya devam eder
     public void SetDuraklat(bool v) { _duraklatildi = v; ZamaniAyarla(); }
     public void SetBlokMenusuAcik(bool v) { _blokMenusuAcik = v; ZamaniAyarla(); }
-    void ZamaniAyarla() { Time.timeScale = _duraklatildi || _blokMenusuAcik ? 0 : 1; }
+    public void SetSandikAcik(bool v) { _sandikAcik = v; ZamaniAyarla(); }
+    void ZamaniAyarla() { Time.timeScale = _duraklatildi || _blokMenusuAcik || _sandikAcik ? 0 : 1; }
 
     // Gökyüzü engeli çarptı: son konan küpler kopar, bir önceki küp yeniden son küp olur.
     // Küpler iç içe olduğu için yalnız uçtan alınır; ortadan alınsa üstündekilerin hepsi giderdi.
@@ -290,7 +293,8 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
-    public void Yazi(string yazi) { _canvasUI.Yazi(yazi, SonKupYeri + Vector3.down * 6); }
+    // Ucun altında çıkar ki sıradaki küpü kapatmasın; alçak kulede zeminin altına kaçmaz
+    public void Yazi(string yazi) { _canvasUI.Yazi(yazi, SonKupYeri + Vector3.down * Mathf.Min(6, _heightMax + 1)); }
 
     // PARAMETERS
     public Transform Kule => _structure.transform;
@@ -314,6 +318,7 @@ public class GameManager : MonoBehaviour
         if (_arkaPlan) _arkaPlan.SetYukseklik(_heightMax);
         if (_denge) _denge.KuleDegisti(_structure.transform, _allCubesInScene);
         if (_ogretici) _ogretici.SetBlok(_allCubesInScene.Count);
+        if (_sandik) _sandik.SetYukseklik(_heightMax);
     }
 
     private void UpdateCameraDistance()

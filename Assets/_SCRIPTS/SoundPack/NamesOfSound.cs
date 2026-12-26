@@ -10,5 +10,5 @@ public enum NamesOfSound
     cameradistance,
     coin,
     uyari, kus, pat, isin, lazer,
-    don, radar
+    don, radar, sandik
 }

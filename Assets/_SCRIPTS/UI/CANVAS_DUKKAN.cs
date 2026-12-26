@@ -17,6 +17,10 @@ public class CANVAS_DUKKAN : MonoBehaviour
     [Header("Esya sırasıyla: bomba, zaman, radar")]
     [SerializeField] Button[] _btnAl;
     [SerializeField] TMP_Text[] _txtFiyat, _txtAdet;
+    [Header("Kilit örtüleri: bomba, zaman, radar, toprak")]
+    [SerializeField] GameObject[] _kilitler;
+    [SerializeField] TMP_Text[] _txtKilit;
+    [SerializeField] GameObject _elmasKutu, _elmasIpucu;
     [SerializeField] Color _renkAlinir = Color.white, _renkYetmez = new Color(0.55f, 0.58f, 0.68f);
 
     private void Awake()
@@ -28,6 +32,16 @@ public class CANVAS_DUKKAN : MonoBehaviour
         }
         _btnToprak.onClick.AddListener(ToprakAl);
         _btnGeri.onClick.AddListener(Kapat);
+        SandikOdul[] satir = { SandikOdul.Bomba, SandikOdul.Zaman, SandikOdul.Radar, SandikOdul.Toprak };
+        for (int i = 0; i < satir.Length; i++)
+        {
+            _kilitler[i].SetActive(!KYTSandik.Acik(satir[i]));
+            _txtKilit[i].text = "???\n<size=60%>CHEST AT HEIGHT " + KYTSandik.Kat(satir[i]) + "</size>";
+        }
+        bool elmas = KYTSandik.Acik(SandikOdul.Elmas);
+        _elmasKutu.SetActive(elmas);
+        _elmasIpucu.SetActive(elmas);
+        if (!elmas) ((RectTransform)_txtCoin.transform.parent).anchoredPosition *= Vector2.up; // tek para: ortada dursun
         Yaz();
     }
 
