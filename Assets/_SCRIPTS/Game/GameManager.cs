@@ -62,7 +62,6 @@ public class GameManager : MonoBehaviour
     private void Awake()
     {
         instantiate = this;
-        Application.targetFrameRate = 60;
         _cubeLast = FindObjectOfType<Cube>();
         _canvasUI = FindObjectOfType<CANVAS_UI>();
         _efektler = FindObjectOfType<EFEKTLER>();
@@ -78,6 +77,7 @@ public class GameManager : MonoBehaviour
         _eskiEnCokBlok = KYTGameFree.GetBestBlocks();
         _allCubesInScene.Add(_cubeLast);
         _rigiStructure = _structure.GetComponent<Rigidbody>();
+        _rigiStructure.interpolation = RigidbodyInterpolation.Interpolate; // fizik saniyede 50, ekran 60: aradaki kareler yumuşar
 
         _chosenNameOfCubeMat = KYTGameFree.GetChosenMaterial();
         // Geçen oyunda biten blokla başlanmaz; seçim kayıtta durur, paket alınınca geri gelir
@@ -477,6 +477,7 @@ public class GameManager : MonoBehaviour
             GameObject go = _allCubesInScene[i].gameObject;
             go.transform.SetParent(null, true);
             Rigidbody rb = go.AddComponent<Rigidbody>();
+            rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.velocity = hizlar[i] + UnityEngine.Random.insideUnitSphere * 1.5f;
             rb.angularVelocity = UnityEngine.Random.insideUnitSphere * 3f;
             Destroy(go, 8f);

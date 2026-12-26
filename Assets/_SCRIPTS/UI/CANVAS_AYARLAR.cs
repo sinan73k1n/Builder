@@ -5,9 +5,9 @@ using TMPro;
 // Ayarlar penceresi: ana menüden ve duraklat penceresinden açılır, kendini kapatır.
 public class CANVAS_AYARLAR : MonoBehaviour
 {
-    [SerializeField] Button _btnSes, _btnTitresim, _btnHarita, _btnGeri;
-    [SerializeField] TMP_Text _txtSes, _txtTitresim, _txtHarita;
-    [SerializeField] Color _renkAcik = new Color(0.42f, 0.83f, 0.4f), _renkKapali = new Color(0.55f, 0.58f, 0.68f);
+    [SerializeField] Button _btnSes, _btnTitresim, _btnHarita, _btnGrafik, _btnGeri;
+    [SerializeField] TMP_Text _txtSes, _txtTitresim, _txtHarita, _txtGrafik;
+    [SerializeField] Color _renkAcik = new Color(0.42f, 0.83f, 0.4f), _renkKapali = new Color(0.55f, 0.58f, 0.68f), _renkHizli = new Color(1f, 0.68f, 0.2f);
 
     private void Awake()
     {
@@ -25,6 +25,12 @@ public class CANVAS_AYARLAR : MonoBehaviour
         _btnHarita.onClick.AddListener(() =>
         {
             KYTAyar.Harita = (HaritaGorunumu)(((int)KYTAyar.Harita + 1) % 3);
+            Tikla();
+        });
+        _btnGrafik.onClick.AddListener(() =>
+        {
+            KYTAyar.HizliGrafik = !KYTAyar.HizliGrafik;
+            AKICILIK.Uygula();
             Tikla();
         });
         _btnGeri.onClick.AddListener(Kapat);
@@ -53,6 +59,8 @@ public class CANVAS_AYARLAR : MonoBehaviour
         HaritaGorunumu harita = KYTAyar.Harita;
         Etiket(_btnHarita, _txtHarita, harita != HaritaGorunumu.Kapali);
         if (harita != HaritaGorunumu.Kapali) _txtHarita.text = harita == HaritaGorunumu.Cizgi ? "LINES" : "FULL";
+        _txtGrafik.text = KYTAyar.HizliGrafik ? "FAST" : "HIGH";
+        _btnGrafik.image.color = KYTAyar.HizliGrafik ? _renkHizli : _renkAcik;
     }
 
     void Etiket(Button btn, TMP_Text txt, bool acik)

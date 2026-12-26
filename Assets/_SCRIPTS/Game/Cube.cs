@@ -158,6 +158,7 @@ public class Cube : MonoBehaviour
         foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = false;
         transform.SetParent(null, true);
         Rigidbody rb = gameObject.AddComponent<Rigidbody>();
+        rb.interpolation = RigidbodyInterpolation.Interpolate;
         rb.velocity = hiz;
         rb.angularVelocity = Random.insideUnitSphere * 6f;
         Destroy(gameObject, 4f);
