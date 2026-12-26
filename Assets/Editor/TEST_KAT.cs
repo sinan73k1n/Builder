@@ -1,0 +1,25 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+
+// Yalnız editörde: oyunu doğrudan yüksek kattan başlatır ki yukarıdaki bölgeler denenebilsin.
+// Seçim Unity kapanana kadar geçerli; "normal" seçilince oyun yine en alttan başlar.
+public static class TEST_KAT
+{
+    [MenuItem("Builder/Test/Start at height 47 (asteroid belt)")] static void Asteroit() { Basla(47); }
+    [MenuItem("Builder/Test/Start at height 62 (red planet)")] static void Kizil() { Basla(62); }
+    [MenuItem("Builder/Test/Start normal")] static void Normal() { Basla(0); }
+
+    static void Basla(int kat)
+    {
+        SessionState.SetInt(GameManager.TEST_KAT, kat);
+        if (EditorApplication.isPlaying)
+        {
+            UnityEngine.Time.timeScale = 1;
+            UnityEngine.SceneManagement.SceneManager.LoadScene("GameFree");
+            return;
+        }
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        EditorSceneManager.OpenScene("Assets/_SCENES/GameFree.unity");
+        EditorApplication.isPlaying = true;
+    }
+}

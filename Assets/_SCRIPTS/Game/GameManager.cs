@@ -50,6 +50,7 @@ public class GameManager : MonoBehaviour
     COIN _coin;
     ENGELLER _engeller;
     SANDIK _sandik;
+    BOLGE _bolge;
     int _yukseklikOdulu = 0, _elmasOdulu = 0, _blokMax = 1, _tirmanilan = 0;
 
     // Devam etme: dağılan kulenin küp yerleri (kuleye göre), malzemeleri ve etrafa saçılan küpler
@@ -72,6 +73,7 @@ public class GameManager : MonoBehaviour
         _coin = FindObjectOfType<COIN>();
         _engeller = FindObjectOfType<ENGELLER>();
         _sandik = FindObjectOfType<SANDIK>();
+        _bolge = FindObjectOfType<BOLGE>();
         _enGenis = Mathf.Max(0, (KYTZemin.Yaricap() - 2.2f) * 2.5f); // büyütülmüş zemin haritanın üstüne taşmasın
         _eskiEnYuksek = KYTGameFree.GetBestHeight();
         _eskiEnCokBlok = KYTGameFree.GetBestBlocks();
@@ -99,6 +101,9 @@ public class GameManager : MonoBehaviour
     {
         _cubeLast.SetMaterial(_chosenNameOfCubeMat); // ilk küp seçili bloktan, ama stoktan gitmez; hazır kule hep tuğla
         if (KYTYukseltme.BaslangicKati > 0) HazirBasla(KYTYukseltme.BaslangicKati);
+#if UNITY_EDITOR
+        TestKulesi(UnityEditor.SessionState.GetInt(TEST_KAT, 0));
+#endif
         _rigiStructure.useGravity = true;
         _rigiStructure.isKinematic = false;
         _showAnimOfCube = true;
@@ -396,6 +401,7 @@ public class GameManager : MonoBehaviour
         if (_denge) _denge.KuleDegisti(_structure.transform, _allCubesInScene);
         if (_ogretici) _ogretici.SetBlok(_allCubesInScene.Count);
         if (_sandik) _sandik.SetYukseklik(_heightMax);
+        if (_bolge) _bolge.SetYukseklik(_heightMax);
     }
 
     private void UpdateCameraDistance()
@@ -559,6 +565,33 @@ public class GameManager : MonoBehaviour
         KuleKur(yerler, yerler.ConvertAll(_ => NameOfCubeMaterial.Tugla));
         if (_coin) _coin.HazirKat(kat);
     }
+
+#if UNITY_EDITOR
+    public const string TEST_KAT = "test kat";
+    // Editör menüsünden (Builder/Test): alt 11 katı 3x3, üstü ince kule
+    void TestKulesi(int kat)
+    {
+        if (kat <= 10) return;
+        while (!KYTSandik.Bitti) KYTSandik.Ac(); // sandık pencereleri denemeyi bölmesin
+        int[,] spiral = { { -1, -1 }, { 0, -1 }, { 1, -1 }, { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { 0, 0 } };
+        var yerler = new List<Vector3>();
+        for (int y = 0; y <= 10; y++)
+            for (int i = 0; i < 9; i++)
+            {
+                int k = y % 2 == 0 ? i : 8 - i;
+                yerler.Add(new Vector3(spiral[k, 0], y, spiral[k, 1]));
+            }
+        for (int y = 11; y <= kat; y++) yerler.Add(Vector3.up * y);
+        foreach (var kup in _allCubesInScene)
+        {
+            kup.gameObject.SetActive(false);
+            Destroy(kup.gameObject);
+        }
+        KuleKur(yerler, yerler.ConvertAll(_ => NameOfCubeMaterial.Tugla));
+        if (_coin) _coin.HazirKat(kat);
+        if (_arkaPlan) _arkaPlan.Atla(kat);
+    }
+#endif
 
     // Verilen yerlere sırayla küp koyar. Süre, oyuncu ilk küpünü koyana kadar işlemez.
     void KuleKur(List<Vector3> yerler, List<NameOfCubeMaterial> malzeme)

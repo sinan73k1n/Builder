@@ -9,7 +9,8 @@ public class ENGELLER : MonoBehaviour
 {
     // Kus: kendisi düşer · Balon: patlar, söner · Ucak: infilak eder, dumanla düşer · Uydu: takla atar
     // Goktasi: alevli infilak, kendisi yok olur · Ufo: tepede durur, küpleri ışınla çeker · Gemi: yanda durur, lazer atar
-    public enum Etki { Kus, Balon, Ucak, Uydu, Goktasi, Ufo, Gemi }
+    // Asteroit: arka arkaya birkaç kaya, her birinin sonu ayrı · Firtina: çarpmaz, birkaç saniye görüşü örter
+    public enum Etki { Kus, Balon, Ucak, Uydu, Goktasi, Ufo, Gemi, Asteroit, Firtina }
 
     [System.Serializable]
     public class Tur
@@ -25,14 +26,20 @@ public class ENGELLER : MonoBehaviour
         [Range(0f, 1f)] public float carpmaSansi = 0.4f;
         [Tooltip("Gücü: hepsi tuğlaysa götürdüğü küp. Sağlam bloktan daha azını götürür")] public int kup = 0;
         [Tooltip("Sıyırıp geçince verdiği coin; 0 = zararsız, uyarı da çıkmaz")] public int odul = 0;
+        [Tooltip("Tek uyarıyla arka arkaya kaç tane gelir")] public int adet = 1;
     }
 
-    enum Asama { Bekle, Uyari, Gelis, Isin, Gecis, Dusus }
+    // Uzay bölgesi engeli o oyunda ilk fırsatta gelir; sonra diğerleriyle karışır
+    const int BOLGELER = 50;
+    const float FIRTINA_SURESI = 6f, SALVO_ARASI = 0.25f;
+
+    enum Asama { Bekle, Uyari, Ara, Firtina, Gelis, Isin, Gecis, Dusus }
 
     const float KARE_SURESI = 0.14f, PATLAMA_KARESI = 0.07f;
     const float ONE_AL = 1.2f;      // kulenin önünden geçsin
     public const int EN_GUCLU = 10; // uzay gemisi; KYTBlok.DAYANIK buna göre
     const float SIYIRMA = 0.9f;     // kulenin ucuyla arada kalan boşluk (küp)
+    const float ASTEROIT_DONUS = 220f;
     const float UFO_YUKSEKLIK = 2.6f, ISIN_BASI = 0.4f;
     const int KALAN_EN_AZ = 3;      // bundan küçük kuleye dokunulmaz
 
@@ -60,6 +67,13 @@ public class ENGELLER : MonoBehaviour
     Vector2 _isinBas, _isinSon;
     float _isinKalin;
     readonly List<Cube> _cekilen = new List<Cube>();
+    FIRTINA _firtina;
+    int _kalan; // salvoda sırası gelmemiş kaya
+    readonly HashSet<Tur> _gorulen = new HashSet<Tur>();
+
+    // Sıyırıp giden asteroit: sıradaki gelirken bu kendi yolunda uzaklaşır
+    class Gecen { public SpriteRenderer resim; public Vector2 yer, hiz; public float aci, donus; }
+    readonly List<Gecen> _gecenler = new List<Gecen>();
 
     private void Awake()
     {
@@ -68,6 +82,7 @@ public class ENGELLER : MonoBehaviour
         _efektler = FindObjectOfType<EFEKTLER>();
         _coin = FindObjectOfType<COIN>();
         _radar = FindObjectOfType<RADAR>();
+        _firtina = FindObjectOfType<FIRTINA>();
         _sayac = _aralikEnAz * 0.5f;
         _govde.gameObject.SetActive(false);
         _patlama.gameObject.SetActive(false);
@@ -88,6 +103,7 @@ public class ENGELLER : MonoBehaviour
             return;
         }
         if (gm.OyunSuruyor) _merkez = Vector3.Lerp(_merkez, gm.SonKupYeri, 1 - Mathf.Exp(-8 * dt));
+        GecenleriOynat(gm.TehditDurdu ? 0 : dt);
         if (gm.TehditDurdu)
         {
             // Havada asılı kalır: hareket yok, yalnız dönen kameraya göre yeri tazelenir
@@ -104,9 +120,11 @@ public class ENGELLER : MonoBehaviour
         {
             case Asama.Bekle: Bekle(gm, dt); break;
             case Asama.Uyari: Uyar(); break;
+            case Asama.Ara: if (_gecen > SALVO_ARASI) Siradaki(gm); break;
+            case Asama.Firtina: Es(gm); break;
             case Asama.Gelis: Gelis(gm); break;
             case Asama.Isin: Isin(gm); break;
-            case Asama.Gecis: _yer += _hiz * dt; if (Mathf.Abs(_yer.x) > Mathf.Abs(_basX)) Bitir(); break;
+            case Asama.Gecis: _yer += _hiz * dt; if (_tur.etki == Etki.Asteroit) _aci -= _yon * ASTEROIT_DONUS * dt; if (Mathf.Abs(_yer.x) > Mathf.Abs(_basX)) Bitir(); break;
             case Asama.Dusus: Dusus(dt); break;
         }
         Cek(dt);
@@ -121,7 +139,12 @@ public class ENGELLER : MonoBehaviour
         Tur secilen = null;
         int aday = 0;
         foreach (var t in _turler)
-            if (gm.Yukseklik >= t.enAz && gm.Yukseklik < t.enCok && gm.BlokSayisi >= gm.KopacakKup(t.kup) + KALAN_EN_AZ && Random.Range(0, ++aday) == 0) secilen = t;
+        {
+            if (gm.Yukseklik < t.enAz || gm.Yukseklik >= t.enCok || gm.BlokSayisi < gm.KopacakKup(t.kup) + KALAN_EN_AZ) continue;
+            if (t.etki == Etki.Firtina && (!_firtina || _radar && _radar.Acik)) continue;
+            if (t.enAz >= BOLGELER && !_gorulen.Contains(t)) { secilen = t; break; }
+            if (Random.Range(0, ++aday) == 0) secilen = t;
+        }
         if (secilen != null) Baslat(secilen, Random.value < secilen.carpmaSansi);
     }
 
@@ -129,6 +152,9 @@ public class ENGELLER : MonoBehaviour
     {
         _tur = tur;
         _carpacak = carpacak;
+        _kalan = tur.adet - 1;
+        _gorulen.Add(tur);
+        _txtUyari.text = tur.adet > 1 ? "!!!" : "!";
         _yon = Random.value < 0.5f ? 1 : -1;
         _merkez = GameManager.instantiate.SonKupYeri;
         _gecen = 0;
@@ -147,17 +173,28 @@ public class ENGELLER : MonoBehaviour
     {
         if (_gecen >= _uyariSuresi) { Kalkis(); return; }
         Vector3 uc = _cam.WorldToScreenPoint(_merkez);
-        _txtUyari.transform.position = new Vector3(Screen.width * (_yon > 0 ? 0.07f : 0.93f), uc.y, 0);
+        float kenar = _tur.adet > 1 ? 0.17f : 0.07f; // üç ünlem de ekrana sığsın
+        _txtUyari.transform.position = new Vector3(Screen.width * (_yon > 0 ? kenar : 1 - kenar), uc.y, 0);
         _txtUyari.alpha = Mathf.Repeat(_gecen, 0.28f) < 0.18f ? 1 : 0.15f;
     }
 
     void Kalkis()
     {
         _txtUyari.gameObject.SetActive(false);
+        if (_tur.etki == Etki.Firtina)
+        {
+            _asama = Asama.Firtina;
+            _gecen = 0;
+            _firtina.Esiyor = true;
+            SoundBox.instance.PlayOneShot(NamesOfSound.uhultu);
+            GameManager.instantiate.Yazi("SANDSTORM!");
+            return;
+        }
         float derinlik = Vector3.Dot(_merkez - _kamera.position, _kamera.forward) - ONE_AL;
         float genislik = 2 * derinlik * Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * _cam.aspect;
-        _boy = genislik * _tur.boy;
-        _govde.sprite = _tur.kareler[0];
+        bool asteroit = _tur.etki == Etki.Asteroit;
+        _boy = genislik * _tur.boy * (asteroit ? Random.Range(0.8f, 1.3f) : 1);
+        _govde.sprite = _tur.kareler[asteroit ? Random.Range(0, _tur.kareler.Length) : 0];
         _basX = -_yon * (genislik * 0.62f + _boy);
         _basY = Random.Range(_tur.gelisAz, _tur.gelisCok) * (_boy + 1);
         _sonY = _carpacak ? 0 : _boy * 0.5f + 0.5f + SIYIRMA;
@@ -189,6 +226,7 @@ public class ENGELLER : MonoBehaviour
             Iz(_tur.etki == Etki.Goktasi ? new Color(1f, 0.6f, 0.15f) : new Color(0.75f, 0.75f, 0.8f));
         }
         if (_tur.etki == Etki.Uydu) _aci += _yon * 40 * Time.deltaTime;
+        if (_tur.etki == Etki.Asteroit) _aci -= _yon * ASTEROIT_DONUS * Time.deltaTime;
         if (t < 1) return;
         if (durur)
         {
@@ -221,9 +259,44 @@ public class ENGELLER : MonoBehaviour
     void Siyirdi(GameManager gm)
     {
         _asama = Asama.Gecis;
-        if (_tur.odul > 0) KYTGorev.Siyrildi();
+        if (_tur.odul > 0 && _kalan == 0) KYTGorev.Siyrildi(); // salvo tek tehdit sayılır
         // Yazı geçen şeyin ve kulenin ucunun altında çıkar, sıradaki küpü kapatmaz
         if (_tur.odul > 0 && _coin) _coin.Kazan(_tur.odul, gm.SonKupYeri - _kamera.up * Mathf.Max(3f, _boy * 1.8f), "NEAR MISS!\n");
+        if (_kalan == 0) return;
+        _gecenler.Add(new Gecen { resim = Instantiate(_govde, transform), yer = _yer, hiz = _hiz, aci = _aci, donus = -_yon * ASTEROIT_DONUS });
+        _govde.gameObject.SetActive(false);
+        _asama = Asama.Ara;
+        _gecen = 0;
+    }
+
+    void Siradaki(GameManager gm)
+    {
+        _kalan--;
+        _carpacak = Random.value < _tur.carpmaSansi && gm.BlokSayisi >= gm.KopacakKup(_tur.kup) + KALAN_EN_AZ;
+        Kalkis();
+    }
+
+    void GecenleriOynat(float dt)
+    {
+        for (int i = _gecenler.Count - 1; i >= 0; i--)
+        {
+            Gecen g = _gecenler[i];
+            g.yer += g.hiz * dt;
+            g.aci += g.donus * dt;
+            g.resim.transform.SetPositionAndRotation(Dunya(g.yer), _kamera.rotation * Quaternion.Euler(0, 0, g.aci));
+            if (Mathf.Abs(g.yer.x) < Mathf.Abs(_basX) * 1.2f && GameManager.instantiate.OyunSuruyor) continue;
+            Destroy(g.resim.gameObject);
+            _gecenler.RemoveAt(i);
+        }
+    }
+
+    // Fırtınada kule kopmaz, yalnız görmek zorlaşır; radar açılırsa hemen diner
+    void Es(GameManager gm)
+    {
+        bool radar = _radar && _radar.Acik;
+        if (_gecen < FIRTINA_SURESI && !radar) return;
+        if (!radar && _coin) _coin.Kazan(_tur.odul, gm.SonKupYeri - _kamera.up * 3, "STORM PASSED!\n");
+        Bitir();
     }
 
     // Ufo tepede, gemi yanda durur; ne olacağı ancak ışın açılınca belli olur
@@ -343,6 +416,12 @@ public class ENGELLER : MonoBehaviour
                 if (_efektler) _efektler.Sac(temas, 24, new Color(0.35f, 0.62f, 0.95f), 0.6f, 1f);
                 _donus = -_yon * 320;
                 break;
+            case Etki.Asteroit:
+                SoundBox.instance.PlayOneShot(NamesOfSound.patlama);
+                STTitresim.Yerlesme();
+                if (_efektler) _efektler.Sac(temas, 26, new Color(0.6f, 0.52f, 0.48f), 0.7f, 1.6f);
+                Patlat(temas, _boy * 2f);
+                break;
             case Etki.Goktasi:
             case Etki.Ucak:
                 SoundBox.instance.PlayOneShot(NamesOfSound.patlama);
@@ -369,11 +448,12 @@ public class ENGELLER : MonoBehaviour
     {
         // Hız ve yerçekimi cismin boyuna göre: kamera uzaklaşınca da aynı hızda düşüyor görünür
         float olcek = Mathf.Max(1, _boy);
-        if (_tur.etki == Etki.Goktasi)
+        if (_tur.etki == Etki.Goktasi || _tur.etki == Etki.Asteroit)
         {
             // Göktaşı parçalanıp yok olur, düşen bir şey kalmaz
             _govde.color = Color.clear;
-            if (_gecen > 1) Bitir();
+            if (_kalan > 0 && _gecen > SALVO_ARASI * 2) Siradaki(GameManager.instantiate);
+            else if (_gecen > 1) Bitir();
             return;
         }
         _hiz.y -= 5f * dt;
@@ -398,7 +478,7 @@ public class ENGELLER : MonoBehaviour
 
     void Ciz()
     {
-        if (_tur.kareler.Length > 1 && _asama != Asama.Dusus) _govde.sprite = _tur.kareler[(int)(_saat / KARE_SURESI) % _tur.kareler.Length];
+        if (_tur.kareler.Length > 1 && _asama != Asama.Dusus && _tur.etki != Etki.Asteroit) _govde.sprite = _tur.kareler[(int)(_saat / KARE_SURESI) % _tur.kareler.Length];
         Transform t = _govde.transform;
         t.position = Dunya(_yer);
         t.rotation = _kamera.rotation * Quaternion.Euler(0, 0, _aci);
@@ -435,11 +515,15 @@ public class ENGELLER : MonoBehaviour
     void Bitir()
     {
         _asama = Asama.Bekle;
+        _kalan = 0;
+        if (_firtina) _firtina.Esiyor = false;
         _sayac = Random.Range(_aralikEnAz, _aralikEnCok);
         _govde.gameObject.SetActive(false);
         _txtUyari.gameObject.SetActive(false);
         _isin.gameObject.SetActive(false);
         foreach (var kup in _cekilen) if (kup) Destroy(kup.gameObject);
         _cekilen.Clear();
+        foreach (var g in _gecenler) if (g.resim) Destroy(g.resim.gameObject);
+        _gecenler.Clear();
     }
 }

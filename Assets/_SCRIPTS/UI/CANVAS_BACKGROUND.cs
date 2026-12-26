@@ -59,6 +59,15 @@ public class CANVAS_BACKGROUND : MonoBehaviour
         if (_gokyuzu) _gokyuzu.SetYukseklik(yukseklik);
     }
 
+    // Yüksekten başlayan oyunda gökyüzü aşağıdan gelmesin, doğrudan o katı göstersin
+    public void Atla(int yukseklik)
+    {
+        SetYukseklik(yukseklik);
+        _simdiki = _hedef;
+        Boya(_simdiki);
+        if (_gokyuzu) _gokyuzu.Atla();
+    }
+
     Palet GetPalet(int i)
     {
         if (i < _paletler.Length) return _paletler[i];

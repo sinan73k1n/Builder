@@ -54,6 +54,7 @@ public class GOKYUZU : MonoBehaviour
     }
 
     public void SetYukseklik(int yukseklik) { _hedef = yukseklik; }
+    public void Atla() { _yukseklik = _hedef; }
 
     void Update()
     {
