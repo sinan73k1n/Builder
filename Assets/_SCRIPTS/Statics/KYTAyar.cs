@@ -7,12 +7,14 @@ public enum HaritaGorunumu { Kapali, Cizgi, Zemin }
 public static class KYTAyar
 {
     const string SES = "setting sound";
+    const string MUZIK = "setting music";
     const string TITRESIM = "setting vibration";
     const string HIZLI = "setting fast graphics";
     const string OGRETICI = "tutorial done";
     const string HARITA = "setting balance map";
 
     public static bool Ses { get => Oku(SES, true); set => Yaz(SES, value); }
+    public static bool Muzik { get => Oku(MUZIK, true); set => Yaz(MUZIK, value); }
     public static bool Titresim { get => Oku(TITRESIM, true); set => Yaz(TITRESIM, value); }
     public static bool HizliGrafik { get => Oku(HIZLI, false); set => Yaz(HIZLI, value); }
     public static bool OgreticiBitti { get => Oku(OGRETICI, false); set => Yaz(OGRETICI, value); }
