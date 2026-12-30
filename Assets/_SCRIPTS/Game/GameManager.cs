@@ -445,6 +445,7 @@ public class GameManager : MonoBehaviour
         _cubeLast.HideAllFaceObj();
         PAYLASIM.FotoCek(_kamera.GetComponentInChildren<Camera>(), SonKupYeri);
         if (!_devamEdildi) { KYTGorev.OyunBitti(_blokMax); DEGERLENDIRME.OyunBitti(); }
+        SkorGonder();
         KYTGorev.Tirmandi(_heightMax - _tirmanilan);
         _tirmanilan = _heightMax;
         KYTGorev.Kaydet();
@@ -465,6 +466,15 @@ public class GameManager : MonoBehaviour
         SetActiveBtnPause(false);
         _showAnimOfCube = false;
         StartCoroutine(Yikilis());
+    }
+
+    // Kat atlama paneliyle başlayan oyun sıralamaya girmez
+    void SkorGonder()
+    {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (TEST_PANELI.Kat > 0) return;
+#endif
+        SIRALAMA.OyunBitti(_heightMax, _blokMax);
     }
 
     // Bekleme gerçek zamanla: ağır çekim ya da blok menüsü süreyi uzatmasın

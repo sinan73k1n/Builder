@@ -8,18 +8,20 @@ using TMPro;
 public class CANVAS_MAIN_MENU : MonoBehaviour
 {
     [SerializeField] float _delay = 0.3f;
-    [SerializeField] Button _btnFreeBuild, _btnSettigns, _btnExit, _btnDukkan, _btnGorev, _btnAlbum;
-    [SerializeField] GameObject _canvasAyarlar, _canvasDukkan, _canvasGorev, _canvasAlbum;
+    [SerializeField] Button _btnFreeBuild, _btnSettigns, _btnExit, _btnDukkan, _btnGorev, _btnAlbum, _btnSiralama;
+    [SerializeField] GameObject _canvasAyarlar, _canvasDukkan, _canvasGorev, _canvasAlbum, _canvasSiralama;
     [Tooltip("Görev düğmesindeki işaret: alınacak ödül varken görünür")]
     [SerializeField] GameObject _gorevIsareti;
     [Tooltip("Albümde henüz bakılmamış keşif var")]
     [SerializeField] GameObject _albumIsareti;
     [SerializeField] TMP_Text _txtEnIyi, _txtCoin, _txtElmas;
     [SerializeField] GameObject _coinKutu, _elmasKutu;
+    [SerializeField] float _altSiraEn = 660, _altSiraAra = 20;
 
     private void Awake()
     {
         ButtonHandles();
+        AltSira();
         CoinYaz();
         if (_txtEnIyi)
         {
@@ -52,6 +54,20 @@ public class CANVAS_MAIN_MENU : MonoBehaviour
         _txtElmas.text = "" + KYTElmas.Toplam;
     }
 
+    // Alt sıra: sıralama varsa dört dar düğme, yoksa üç geniş
+    void AltSira()
+    {
+        Button[] sira = SIRALAMA.Var ? new[] { _btnSettigns, _btnAlbum, _btnSiralama, _btnExit } : new[] { _btnSettigns, _btnAlbum, _btnExit };
+        _btnSiralama.gameObject.SetActive(SIRALAMA.Var);
+        float en = (_altSiraEn - (sira.Length - 1) * _altSiraAra) / sira.Length;
+        for (int i = 0; i < sira.Length; i++)
+        {
+            RectTransform t = (RectTransform)sira[i].transform;
+            t.sizeDelta = new Vector2(en, t.sizeDelta.y);
+            t.anchoredPosition = new Vector2((i - (sira.Length - 1) / 2f) * (en + _altSiraAra), t.anchoredPosition.y);
+        }
+    }
+
     private void ButtonHandles()
     {
         _btnFreeBuild.onClick.AddListener(() => { StartCoroutine(GoToScene(Scenes.GameFree)); });
@@ -75,6 +91,11 @@ public class CANVAS_MAIN_MENU : MonoBehaviour
             SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
             Instantiate(_canvasAlbum);
             _albumIsareti.SetActive(false);
+        });
+        _btnSiralama.onClick.AddListener(() =>
+        {
+            SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
+            Instantiate(_canvasSiralama);
         });
         _btnExit.onClick.AddListener(() => { StartCoroutine(GoToScene(Scenes.Quit)); });
     }

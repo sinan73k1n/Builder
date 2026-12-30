@@ -79,3 +79,7 @@ mono_crash.*.json
 CLAUDE.md
 **/CLAUDE.md
 AGENTS.md
+
+# Sıralama sunucusunun adresi — depo herkese açık
+/Assets/Resources/siralama_ayar.json
+/Assets/Resources/siralama_ayar.json.meta

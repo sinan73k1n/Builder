@@ -1,0 +1,7 @@
+{
+  "indexes": [
+    { "collectionGroup": "oyuncular", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "ulke", "order": "ASCENDING" }, { "fieldPath": "yukseklik", "order": "DESCENDING" } ] },
+    { "collectionGroup": "oyuncular", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "ulke", "order": "ASCENDING" }, { "fieldPath": "blok", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": []
+}
