@@ -1,0 +1,8 @@
+<dependencies>
+  <androidPackages>
+    <!-- Google Play yıldız penceresi (DEGERLENDIRME.cs) -->
+    <androidPackage spec="com.google.android.play:review:2.0.2" />
+    <!-- Skor resmini paylaşmak için FileProvider (PAYLASIM.cs) -->
+    <androidPackage spec="androidx.core:core:1.13.1" />
+  </androidPackages>
+</dependencies>

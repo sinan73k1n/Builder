@@ -146,8 +146,9 @@ public class CANVAS_UI :MonoBehaviour
         _txtCoinUcus.text = yazi;
         _txtCoinUcus.alpha = 1;
         _txtCoinUcus.gameObject.SetActive(true);
-        t.DOMoveY(t.position.y + Screen.height * 0.09f, 0.8f).SetEase(Ease.OutQuad).SetLink(t.gameObject);
-        _txtCoinUcus.DOFade(0, 0.3f).SetDelay(0.5f).SetLink(t.gameObject).OnComplete(() => t.gameObject.SetActive(false));
+        float ek = 0.3f * (yazi.Split('\n').Length - 1); // çok satırlı yazı okunabilsin
+        t.DOMoveY(t.position.y + Screen.height * 0.09f, 0.8f + ek).SetEase(Ease.OutQuad).SetLink(t.gameObject);
+        _txtCoinUcus.DOFade(0, 0.3f).SetDelay(0.5f + ek).SetLink(t.gameObject).OnComplete(() => t.gameObject.SetActive(false));
     }
 
     void RekorKutla(TMP_Text txt)

@@ -641,6 +641,10 @@ public class ENGELLER : MonoBehaviour
 
     void Bitir()
     {
+        // Albüme tehlike geçince işlenir: yazı en kritik anda dikkati bölmesin
+        if (_tur.etki == Etki.Firtina) KESIF.Isle("storm");
+        else if (_tur.etki == Etki.Filo) KESIF.Isle("fleet");
+        else KESIF.Goruldu(_tur.kareler[0]);
         _asama = Asama.Bekle;
         _kalan = 0;
         if (_firtina) _firtina.Esiyor = false;

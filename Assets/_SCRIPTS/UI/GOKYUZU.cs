@@ -98,6 +98,7 @@ public class GOKYUZU : MonoBehaviour
     void Getir(Tur tur, bool ekranda)
     {
         if (tur.kareler == null || tur.kareler.Length == 0) return;
+        KESIF.Goruldu(tur.kareler[0]);
         float yon = Random.value < 0.5f ? -1 : 1;
         float y = Random.Range(-0.2f, 0.62f) * _yariBoy;
         float hiz = tur.hiz * Random.Range(0.8f, 1.25f);

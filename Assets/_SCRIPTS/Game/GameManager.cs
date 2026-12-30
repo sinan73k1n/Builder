@@ -51,7 +51,8 @@ public class GameManager : MonoBehaviour
     ENGELLER _engeller;
     SANDIK _sandik;
     BOLGE _bolge;
-    int _yukseklikOdulu = 0, _elmasOdulu = 0, _blokMax = 1, _tirmanilan = 0;
+    int _yukseklikOdulu = 0, _elmasOdulu = 0, _blokMax = 1, _tirmanilan = 0, _kumbaraPayi = 0;
+    bool _haritasiz = true; // denge haritası oyun boyunca hiç açılmadı
 
     // Devam etme: dağılan kulenin küp yerleri (kuleye göre), malzemeleri ve etrafa saçılan küpler
     const float DEVAM_PAYI = 0.12f; // yeniden kurulan kule devrilme sınırına en çok bu kadar yakın olabilir
@@ -213,6 +214,7 @@ public class GameManager : MonoBehaviour
         _counterAnimChange = GetSpeedAnimChange() - 0.4f;
         _showAnimOfCube = true;
 
+        if (KYTAyar.Harita != HaritaGorunumu.Kapali) _haritasiz = false;
         int oncekiYukseklik = _heightMax;
         int eskiRekor = KYTGameFree.GetBestHeight();
         UpdateScore();
@@ -373,6 +375,9 @@ public class GameManager : MonoBehaviour
     // Ucun altında çıkar ki sıradaki küpü kapatmasın; alçak kulede zeminin altına kaçmaz
     public void Yazi(string yazi) { _canvasUI.Yazi(yazi, SonKupYeri + Vector3.down * Mathf.Min(6, _heightMax + 1)); }
 
+    // Kulenin ucunda yazıyla birlikte coin
+    public void CoinVer(int adet, string yazi) { if (_coin) _coin.Kazan(adet, SonKupYeri + Vector3.down * Mathf.Min(6, _heightMax + 1), yazi); }
+
     // PARAMETERS
     public Transform Kule => _structure.transform;
     public bool OyunSuruyor => !_oyunBitti;
@@ -437,21 +442,28 @@ public class GameManager : MonoBehaviour
         if (Debug.isDebugBuild) Debug.Log("YIKILDI blok " + _allCubesInScene.Count + " kat " + _heightMax + " egim " +
             Vector3.Angle(_structure.transform.up, Vector3.up).ToString("0.0") + " donuk " + _zamanDurdu);
         _oyunBitti = true;
-        if (!_devamEdildi) KYTGorev.OyunBitti(_blokMax);
+        _cubeLast.HideAllFaceObj();
+        PAYLASIM.FotoCek(_kamera.GetComponentInChildren<Camera>(), SonKupYeri);
+        if (!_devamEdildi) { KYTGorev.OyunBitti(_blokMax); DEGERLENDIRME.OyunBitti(); }
         KYTGorev.Tirmandi(_heightMax - _tirmanilan);
         _tirmanilan = _heightMax;
         KYTGorev.Kaydet();
-        if (_coin) _yukseklikOdulu = _coin.Bitir(_heightMax);
+        if (_coin) _yukseklikOdulu = _coin.Bitir(_heightMax, _haritasiz);
         // Devam edilen oyunda yalnız artan kısım eklenir
         int elmas = KYTElmas.OyunOdulu(_heightMax, _heightMax > _eskiEnYuksek);
         KYTElmas.Ekle(elmas - _elmasOdulu);
         _elmasOdulu = elmas;
+        if (KYTKumbara.Var)
+        {
+            int pay = KYTKumbara.OyunPayi(_heightMax);
+            KYTKumbara.Ekle(pay - _kumbaraPayi);
+            _kumbaraPayi = pay;
+        }
         if (_denge) _denge.Gizle();
         if (_ogretici) _ogretici.Gizle();
         SoundBox.instance.PlayOneShot(NamesOfSound.fail3);
         SetActiveBtnPause(false);
         _showAnimOfCube = false;
-        _cubeLast.HideAllFaceObj();
         StartCoroutine(Yikilis());
     }
 
@@ -484,7 +496,7 @@ public class GameManager : MonoBehaviour
         CANVAS_CHANGE_CUBE.instantiate.gameObject.SetActive(false);
         GameObject pencere = Instantiate(_canvasGameOverFree);
         CANVAS_GAME_OVER_FREE oyunSonu = pencere.GetComponent<CANVAS_GAME_OVER_FREE>();
-        if (_coin) oyunSonu.SetCoin(_coin.Toplanan, _yukseklikOdulu);
+        if (_coin) oyunSonu.SetCoin(_coin.Toplanan, _yukseklikOdulu, _haritasiz);
         oyunSonu.SetElmas(_elmasOdulu + (_coin ? _coin.ToplananElmas : 0)); // bulunanlar kayda bulununca işlendi
         oyunSonu.SetSkor(
             _heightMax, _blokMax, KYTGameFree.GetBestHeight(), KYTGameFree.GetBestBlocks(), _heightMax > _eskiEnYuksek, _blokMax > _eskiEnCokBlok);

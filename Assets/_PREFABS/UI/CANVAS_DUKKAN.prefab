@@ -27330,6 +27330,7 @@ MonoBehaviour:
   _resimElmas: {fileID: 21300000, guid: e4eccb449b03480aae222595be136609, type: 3}
   _resimReklam: {fileID: 21300000, guid: ee1b7518f2f6244928c8b881d7fdc77c, type: 3}
   _resimReklamsiz: {fileID: 21300000, guid: 420522df467cb46049f267da289c84be, type: 3}
+  _resimKumbara: {fileID: 21300000, guid: 811c83c8b1d2041f5b32bf4b6b87d46c, type: 3}
   _coinPaketleri:
   - {fileID: 21300000, guid: eda7bb4959b9466bba57f3c0d320b12b, type: 3}
   - {fileID: 21300000, guid: 06f8b68a0d160414c8ea3cafdc3ee6fc, type: 3}

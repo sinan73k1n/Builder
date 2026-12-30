@@ -14,6 +14,8 @@ public class BOLGE : MonoBehaviour
 
     int _yukseklik = 0;
 
+    public bool Duyuruyor => _duyuru.gameObject.activeSelf;
+
     private void Awake()
     {
         _duyuru.gameObject.SetActive(false);

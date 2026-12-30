@@ -8,10 +8,12 @@ using TMPro;
 public class CANVAS_MAIN_MENU : MonoBehaviour
 {
     [SerializeField] float _delay = 0.3f;
-    [SerializeField] Button _btnFreeBuild, _btnSettigns, _btnExit, _btnDukkan, _btnGorev;
-    [SerializeField] GameObject _canvasAyarlar, _canvasDukkan, _canvasGorev;
+    [SerializeField] Button _btnFreeBuild, _btnSettigns, _btnExit, _btnDukkan, _btnGorev, _btnAlbum;
+    [SerializeField] GameObject _canvasAyarlar, _canvasDukkan, _canvasGorev, _canvasAlbum;
     [Tooltip("Görev düğmesindeki işaret: alınacak ödül varken görünür")]
     [SerializeField] GameObject _gorevIsareti;
+    [Tooltip("Albümde henüz bakılmamış keşif var")]
+    [SerializeField] GameObject _albumIsareti;
     [SerializeField] TMP_Text _txtEnIyi, _txtCoin, _txtElmas;
     [SerializeField] GameObject _coinKutu, _elmasKutu;
 
@@ -43,6 +45,7 @@ public class CANVAS_MAIN_MENU : MonoBehaviour
     void CoinYaz()
     {
         _gorevIsareti.SetActive(KYTGorev.AlinacakVar);
+        _albumIsareti.SetActive(KYTAlbum.YeniVar);
         _coinKutu.SetActive(KYTCoin.Toplam > 0);
         _txtCoin.text = "" + KYTCoin.Toplam;
         _elmasKutu.SetActive(KYTElmas.Toplam > 0);
@@ -66,6 +69,12 @@ public class CANVAS_MAIN_MENU : MonoBehaviour
         {
             SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
             Instantiate(_canvasGorev);
+        });
+        _btnAlbum.onClick.AddListener(() =>
+        {
+            SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
+            Instantiate(_canvasAlbum);
+            _albumIsareti.SetActive(false);
         });
         _btnExit.onClick.AddListener(() => { StartCoroutine(GoToScene(Scenes.Quit)); });
     }

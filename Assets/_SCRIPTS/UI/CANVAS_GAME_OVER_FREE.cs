@@ -7,15 +7,15 @@ using TMPro;
 public class CANVAS_GAME_OVER_FREE : MonoBehaviour
 {
     [SerializeField] float _delay = 0.2f;
-    [SerializeField] Button _btnRestart, _btnMainMenu;
+    [SerializeField] Button _btnRestart, _btnMainMenu, _btnPaylas;
     [SerializeField] TMP_Text _txtBaslik, _txtYukseklik, _txtBlok, _txtEnYuksek, _txtEnCokBlok;
     [SerializeField] CanvasGroup _grup;
     [SerializeField] TMP_Text _txtCoinKazanc, _txtCoinToplam;
     [SerializeField] GameObject _elmasKutu;
-    [SerializeField] TMP_Text _txtElmasKazanc, _txtSandik, _txtGorev;
+    [SerializeField] TMP_Text _txtElmasKazanc, _txtSandik, _txtGorev, _txtHaritasiz;
     [Tooltip("Reklamla ikiye katla: reklam varsa ve coin kazanıldıysa açılır")]
     [SerializeField] Button _btnX2;
-    int _coinKazanc;
+    int _coinKazanc, _yukseklik, _blok;
     bool _katlandi;
 
     private void Awake()
@@ -30,6 +30,12 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
             StartCoroutine(GoToScene(Scenes.MainMenu));
 
         });
+        _btnPaylas.gameObject.SetActive(PAYLASIM.Hazir);
+        _btnPaylas.onClick.AddListener(() =>
+        {
+            SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
+            PAYLASIM.Paylas(_yukseklik, _blok);
+        });
         _btnX2.onClick.AddListener(() => REKLAM.Izlet(CoinIkiyeKatla));
 
     }
@@ -40,8 +46,14 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
     public void SetSkor(int yukseklik, int blok, int enYuksek, int enCokBlok, bool rekorYukseklik, bool rekorBlok)
     {
         bool rekor = rekorYukseklik || rekorBlok;
-        _txtSandik.gameObject.SetActive(!KYTSandik.Bitti);
-        _txtSandik.text = "NEXT CHEST AT HEIGHT " + KYTSandik.SiradakiKat;
+        _yukseklik = yukseklik;
+        _blok = blok;
+        // Rekor kutlaması bitsin, sonra: pencere bu sürede kapandıysa istenmez
+        if (DEGERLENDIRME.Zamani(yukseklik, rekorYukseklik)) DOVirtual.DelayedCall(2.5f, DEGERLENDIRME.Iste).SetUpdate(true).SetLink(gameObject);
+        // Sandıklar bitince aynı satırda kumbara yazar
+        _txtSandik.gameObject.SetActive(!KYTSandik.Bitti || KYTKumbara.Var);
+        _txtSandik.text = !KYTSandik.Bitti ? "NEXT CHEST AT HEIGHT " + KYTSandik.SiradakiKat
+            : KYTKumbara.Acilir ? "DIAMOND BANK IS READY IN THE SHOP!" : "DIAMOND BANK: " + KYTKumbara.Dolu + "/" + KYTKumbara.EN_COK;
         var gunluk = KYTGorev.Getir(false);
         bool odul = KYTGorev.OdulVar(false) || KYTGorev.OdulVar(true);
         _txtGorev.text = odul ? "TASK REWARD WAITING IN THE MENU!" : "TODAY'S TASKS: " + gunluk.gorevler.FindAll(g => g.Bitti).Count + "/" + gunluk.gorevler.Count;
@@ -64,8 +76,10 @@ public class CANVAS_GAME_OVER_FREE : MonoBehaviour
     }
 
     // Coinler kayda çoktan işlendi, burada yalnız gösterilir
-    public void SetCoin(int toplanan, int yukseklikOdulu)
+    public void SetCoin(int toplanan, int yukseklikOdulu, bool haritasiz)
     {
+        _txtHaritasiz.gameObject.SetActive(haritasiz && yukseklikOdulu > 0);
+        _txtHaritasiz.text = "NO MAP +" + KYTCoin.HARITASIZ_YUZDE + "%";
         _coinKazanc = toplanan + yukseklikOdulu;
         _btnX2.gameObject.SetActive(REKLAM.Var && _coinKazanc > 0);
         CoinYaz(0);

@@ -33,6 +33,10 @@ public static class KYTCoin
     // Oyun sonu ödülü: her kat 1 coin, yükseldikçe kat başına biraz daha fazlası (10 → 12, 27 → 45, 50 → 112)
     public static int YukseklikOdulu(int yukseklik) => yukseklik + yukseklik * yukseklik / 40;
 
+    // Denge haritası bütün oyun kapalıysa yükseklik ödülü bu kadar artar
+    public const int HARITASIZ_YUZDE = 50;
+    public static int YukseklikOdulu(int yukseklik, bool haritasiz) => YukseklikOdulu(yukseklik) * (haritasiz ? 100 + HARITASIZ_YUZDE : 100) / 100;
+
     // Yüzde beliren coinin değeri: yükseldikçe artar
     public static int YuzDegeri(int yukseklik) => 1 + yukseklik / 8;
 }
