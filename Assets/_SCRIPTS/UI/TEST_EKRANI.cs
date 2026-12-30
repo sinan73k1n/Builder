@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-// Reklam ve ödeme paketleri bağlanana kadar onların yerine geçen siyah ekran. Yayın sürümünde hiç açılmaz (REKLAM.TestModu).
+// Editörde reklamın, deneme sürümünde ödemenin yerine geçen siyah ekran. Yayın sürümünde hiç açılmaz (REKLAM.TestModu).
 public class TEST_EKRANI : MonoBehaviour
 {
     TMP_Text _yazi;

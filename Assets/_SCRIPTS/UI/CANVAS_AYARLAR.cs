@@ -34,7 +34,23 @@ public class CANVAS_AYARLAR : MonoBehaviour
             Tikla();
         });
         _btnGeri.onClick.AddListener(Kapat);
+        if (ADMOB.GizlilikGerekli) GizlilikDugmesi();
         Yaz();
+    }
+
+    // Yalnız izin sorulan ülkelerde: BACK'in üstüne bir düğme daha, kutu onun kadar uzar
+    void GizlilikDugmesi()
+    {
+        ((RectTransform)_btnGeri.transform.parent).sizeDelta += new Vector2(0, 180);
+        Button btn = Instantiate(_btnGeri, _btnGeri.transform.parent);
+        ((RectTransform)btn.transform).anchoredPosition += new Vector2(0, 170);
+        btn.GetComponentInChildren<TMP_Text>().text = "PRIVACY";
+        btn.onClick.RemoveAllListeners();
+        btn.onClick.AddListener(() =>
+        {
+            SoundBox.instance.PlayOneShot(NamesOfSound.clickUI);
+            ADMOB.GizlilikAc();
+        });
     }
 
     private void OnEnable() { GERI_TUSU.Ekle(this, Kapat); }

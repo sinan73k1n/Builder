@@ -34,7 +34,7 @@ public class DUKKAN_BANKA : MonoBehaviour
             for (Urun u = Urun.Reklamsiz; u <= Urun.Elmas4; u++)
             {
                 // Elmasla tanışmamış oyuncuya elmas satılmaz
-                if (SATIS.ElmasMi(u) && !elmas) continue;
+                if (SATIS.ElmasMi(u) && !elmas || !SATIS.Satilir(u)) continue;
                 Urun urun = u;
                 bool reklamsiz = u == Urun.Reklamsiz;
                 int paket = reklamsiz ? 0 : ((int)u - 1) % 4;

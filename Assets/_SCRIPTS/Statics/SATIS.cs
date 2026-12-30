@@ -4,7 +4,7 @@ using UnityEngine;
 // Sıra ID ve sayı dizileriyle aynı; yeni ürün sona eklenir.
 public enum Urun { Reklamsiz, Coin1, Coin2, Coin3, Coin4, Elmas1, Elmas2, Elmas3, Elmas4 }
 
-// Gerçek parayla satışın TEK kapısı. Ödeme paketi eklenince yalnız işaretli yerler değişir.
+// Gerçek parayla satışın TEK kapısı. Deneme sürümünde sahte ekran, yayında Google Play (MAGAZA).
 // Kayıt anahtarı ve Google Play'e girilen ürün kimlikleri yayına çıktıktan sonra DEĞİŞMEZ.
 public static class SATIS
 {
@@ -14,13 +14,15 @@ public static class SATIS
     // Yalnız deneme ekranında görünür; gerçek fiyat oyuncunun para birimiyle Google Play'den gelir
     static readonly decimal[] TEST_FIYAT = { 2.99m, 0.99m, 1.99m, 3.99m, 7.99m, 0.99m, 1.99m, 3.99m, 7.99m };
 
-    public static bool Var => REKLAM.TestModu; // BAĞLANACAK: || mağaza bağlantısı hazır
+    public static bool Var => TestModuMu || MAGAZA.Hazir;
+    // Google Play'de etkin olmayan ürün hiç görünmez; alınmış reklamsız "OWNED" diye kalır
+    public static bool Satilir(Urun u) => TestModuMu || MAGAZA.Satilir(u) || u == Urun.Reklamsiz && Reklamsiz;
 
     public static bool Reklamsiz => PlayerPrefs.GetInt(REKLAMSIZ, 0) == 1;
     public static bool ElmasMi(Urun u) => u >= Urun.Elmas1;
     public static int Adet(Urun u) => ADET[(int)u];
-    static decimal FiyatSayi(Urun u) => TEST_FIYAT[(int)u]; // BAĞLANACAK: mağazadan gelen yerel fiyatın sayısı
-    public static string Fiyat(Urun u) => "$" + FiyatSayi(u).ToString(System.Globalization.CultureInfo.InvariantCulture); // BAĞLANACAK: mağazadan gelen yerel fiyat yazısı
+    static decimal FiyatSayi(Urun u) => TestModuMu ? TEST_FIYAT[(int)u] : MAGAZA.FiyatSayi(u);
+    public static string Fiyat(Urun u) => TestModuMu ? "$" + FiyatSayi(u).ToString(System.Globalization.CultureInfo.InvariantCulture) : MAGAZA.FiyatYazi(u);
 
     // Aynı paraya en küçük paketten yüzde kaç fazla verdiği. Fiyattan hesaplanır, elle yazılmaz: ekrandaki hep doğru kalır.
     public static int Avantaj(Urun u)
@@ -38,7 +40,7 @@ public static class SATIS
     {
         if (!Var || u == Urun.Reklamsiz && Reklamsiz) return;
         if (TestModuMu) TEST_EKRANI.Ac("TEST PURCHASE\n" + Fiyat(u), 1, () => { Ver(u); bitti?.Invoke(); });
-        // BAĞLANACAK: else ödemeyi başlat; onaylanınca Ver(u)
+        else MAGAZA.Al(u, bitti);
     }
     static bool TestModuMu => REKLAM.TestModu;
 
