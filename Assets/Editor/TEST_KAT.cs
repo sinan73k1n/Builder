@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 
-// Yalnız editörde: oyunu doğrudan yüksek kattan başlatır ki yukarıdaki bölgeler denenebilsin.
+// Editör menüsü (tablette aynı iş: TEST_PANELI). Oyunu doğrudan yüksek kattan başlatır ki yukarıdaki bölgeler denenebilsin.
 // Seçim Unity kapanana kadar geçerli; "normal" seçilince oyun yine en alttan başlar.
 public static class TEST_KAT
 {
@@ -13,7 +13,7 @@ public static class TEST_KAT
 
     static void Basla(int kat)
     {
-        SessionState.SetInt(GameManager.TEST_KAT, kat);
+        TEST_PANELI.Kat = kat;
         if (EditorApplication.isPlaying)
         {
             UnityEngine.Time.timeScale = 1;

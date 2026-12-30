@@ -101,8 +101,8 @@ public class GameManager : MonoBehaviour
     {
         _cubeLast.SetMaterial(_chosenNameOfCubeMat); // ilk küp seçili bloktan, ama stoktan gitmez; hazır kule hep tuğla
         if (KYTYukseltme.BaslangicKati > 0) HazirBasla(KYTYukseltme.BaslangicKati);
-#if UNITY_EDITOR
-        TestKulesi(UnityEditor.SessionState.GetInt(TEST_KAT, 0));
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        TestKulesi(TEST_PANELI.Kat);
 #endif
         _rigiStructure.useGravity = true;
         _rigiStructure.isKinematic = false;
@@ -566,9 +566,8 @@ public class GameManager : MonoBehaviour
         if (_coin) _coin.HazirKat(kat);
     }
 
-#if UNITY_EDITOR
-    public const string TEST_KAT = "test kat";
-    // Editör menüsünden (Builder/Test): alt 11 katı 3x3, üstü ince kule
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // Editör menüsünden (Builder/Test) ya da deneme sürümünde TEST_PANELI'nden: alt 11 katı 3x3, üstü ince kule
     void TestKulesi(int kat)
     {
         if (kat <= 10) return;
